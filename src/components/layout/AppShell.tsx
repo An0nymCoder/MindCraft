@@ -46,15 +46,6 @@ export const NAV_ITEMS: { id: ModuleId; label: string; icon: React.ComponentType
   { id: "settings", label: "Settings", icon: SlidersHorizontal },
 ];
 
-const WORKBOOK_TABS: { id: ModuleId; label: string }[] = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "routine", label: "Habit Tracker" },
-  { id: "profile", label: "Vision Board" },
-  { id: "notes", label: "Notes" },
-  { id: "journal", label: "Journal" },
-  { id: "analytics", label: "Analytics" },
-];
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, state, activeModule, setActiveModule, setSearchOpen, updateSettings, xpInfo, logout } =
     useMindCraft();
@@ -378,35 +369,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col min-h-screen pt-[66px] lg:pt-0 lg:ml-[224px]">
         <main
           id="main-content"
-          className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-7 lg:py-6 pb-8 lg:pb-6"
+          className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-7 lg:py-6 pb-8 lg:pb-8"
         >
           {children}
         </main>
-
-        {/* DESKTOP SPREADSHEET WORKBOOK TABS (faithful to Option A mockup!) */}
-        <footer className="hidden lg:flex items-center gap-1 px-7 pt-2 border-b-2 border-[var(--mc-border)] bg-[var(--mc-bg)] sticky bottom-0 z-20">
-          {WORKBOOK_TABS.map((tab) => {
-            const active = activeModule === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveModule(tab.id)}
-                className={cn(
-                  "px-3.5 py-1.5 text-xs border-2 border-b-0 border-[var(--mc-border)] rounded-t-lg transition-colors cursor-pointer",
-                  active
-                    ? "bg-[var(--mc-accent)] text-[var(--mc-accent-fg)] font-bold"
-                    : "bg-[var(--mc-sidebar)] text-[var(--mc-text)] hover:bg-[var(--mc-card)]"
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-          <span className="ml-auto text-[11px] text-[var(--mc-muted)] pb-1">
-            MY LIFE OS · Organize your life. Control your time. Build your future.
-          </span>
-        </footer>
       </div>
 
       <GlobalSearchModal />
