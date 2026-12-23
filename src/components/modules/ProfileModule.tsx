@@ -227,13 +227,10 @@ export function ProfileModule() {
                   className="mc-input w-full text-xs"
                 />
               ) : (
-                <p
-                  onClick={() => setEditingBio(true)}
-                  className="text-xs leading-relaxed p-2.5 rounded-lg bg-[var(--mc-bg)] border border-[var(--mc-border)] cursor-pointer hover:border-[var(--mc-accent)]"
-                >
+                <p className="text-xs leading-relaxed p-2.5 rounded-lg bg-[var(--mc-bg)] border border-[var(--mc-border)]">
                   {profile.vision || (
                     <span className="italic text-[var(--mc-muted)]">
-                      Cliquez ici ou sur « Modifier mon profil » pour définir votre vision de vie...
+                      Cliquez sur « Modifier mon profil » pour définir votre vision de vie.
                     </span>
                   )}
                 </p>
@@ -244,7 +241,7 @@ export function ProfileModule() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <div className="text-xs font-bold mb-1.5">Mes valeurs</div>
-                <div className="flex flex-wrap gap-1.5 mb-2">
+                <div className="flex flex-wrap gap-1.5">
                   {(profile.values ?? []).length === 0 ? (
                     <span className="text-[11px] italic text-[var(--mc-muted)]">
                       Aucune valeur ajoutée
@@ -256,40 +253,47 @@ export function ProfileModule() {
                         className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[var(--mc-band-green)] text-[var(--mc-band-green-fg)] font-bold"
                       >
                         {v}
-                        <button
-                          type="button"
-                          onClick={() => removeProfileListItem("values", v)}
-                          aria-label={`Supprimer ${v}`}
-                          className="hover:opacity-75 cursor-pointer"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
+                        {editingBio && (
+                          <button
+                            type="button"
+                            onClick={() => removeProfileListItem("values", v)}
+                            aria-label={`Supprimer ${v}`}
+                            className="hover:opacity-75 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
                       </span>
                     ))
                   )}
                 </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addProfileListItem("values", newValue, () => setNewValue(""));
-                  }}
-                  className="flex gap-1.5"
-                >
-                  <input
-                    value={newValue}
-                    onChange={(e) => setNewValue(e.target.value)}
-                    placeholder="Ajouter une valeur..."
-                    className="mc-input flex-1 py-1 text-xs"
-                  />
-                  <button type="submit" className="mc-btn mc-btn-secondary py-1 px-2 text-xs min-h-[30px]">
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </form>
+                {editingBio && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addProfileListItem("values", newValue, () => setNewValue(""));
+                    }}
+                    className="flex gap-1.5 mt-2"
+                  >
+                    <input
+                      value={newValue}
+                      onChange={(e) => setNewValue(e.target.value)}
+                      placeholder="Ajouter une valeur..."
+                      className="mc-input flex-1 py-1 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="mc-btn mc-btn-secondary py-1 px-2 text-xs min-h-[30px]"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </form>
+                )}
               </div>
 
               <div>
                 <div className="text-xs font-bold mb-1.5">Mes forces</div>
-                <div className="flex flex-wrap gap-1.5 mb-2">
+                <div className="flex flex-wrap gap-1.5">
                   {(profile.strengths ?? []).length === 0 ? (
                     <span className="text-[11px] italic text-[var(--mc-muted)]">
                       Aucune force ajoutée
@@ -301,41 +305,48 @@ export function ProfileModule() {
                         className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[var(--mc-band-blue)] text-[var(--mc-band-blue-fg)] font-bold"
                       >
                         {s}
-                        <button
-                          type="button"
-                          onClick={() => removeProfileListItem("strengths", s)}
-                          aria-label={`Supprimer ${s}`}
-                          className="hover:opacity-75 cursor-pointer"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
+                        {editingBio && (
+                          <button
+                            type="button"
+                            onClick={() => removeProfileListItem("strengths", s)}
+                            aria-label={`Supprimer ${s}`}
+                            className="hover:opacity-75 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
                       </span>
                     ))
                   )}
                 </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addProfileListItem("strengths", newStrength, () => setNewStrength(""));
-                  }}
-                  className="flex gap-1.5"
-                >
-                  <input
-                    value={newStrength}
-                    onChange={(e) => setNewStrength(e.target.value)}
-                    placeholder="Ajouter une force..."
-                    className="mc-input flex-1 py-1 text-xs"
-                  />
-                  <button type="submit" className="mc-btn mc-btn-secondary py-1 px-2 text-xs min-h-[30px]">
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </form>
+                {editingBio && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addProfileListItem("strengths", newStrength, () => setNewStrength(""));
+                    }}
+                    className="flex gap-1.5 mt-2"
+                  >
+                    <input
+                      value={newStrength}
+                      onChange={(e) => setNewStrength(e.target.value)}
+                      placeholder="Ajouter une force..."
+                      className="mc-input flex-1 py-1 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="mc-btn mc-btn-secondary py-1 px-2 text-xs min-h-[30px]"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </form>
+                )}
               </div>
 
               {/* Faiblesses */}
               <div>
                 <div className="text-xs font-bold mb-1.5">Mes faiblesses</div>
-                <div className="flex flex-wrap gap-1.5 mb-2">
+                <div className="flex flex-wrap gap-1.5">
                   {(profile.weaknesses ?? []).length === 0 ? (
                     <span className="text-[11px] italic text-[var(--mc-muted)]">
                       Aucune faiblesse ajoutée
@@ -347,41 +358,48 @@ export function ProfileModule() {
                         className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[var(--mc-band-pink)] text-[var(--mc-band-pink-fg)] font-bold"
                       >
                         {w}
-                        <button
-                          type="button"
-                          onClick={() => removeProfileListItem("weaknesses", w)}
-                          aria-label={`Supprimer ${w}`}
-                          className="hover:opacity-75 cursor-pointer"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
+                        {editingBio && (
+                          <button
+                            type="button"
+                            onClick={() => removeProfileListItem("weaknesses", w)}
+                            aria-label={`Supprimer ${w}`}
+                            className="hover:opacity-75 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
                       </span>
                     ))
                   )}
                 </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addProfileListItem("weaknesses", newWeakness, () => setNewWeakness(""));
-                  }}
-                  className="flex gap-1.5"
-                >
-                  <input
-                    value={newWeakness}
-                    onChange={(e) => setNewWeakness(e.target.value)}
-                    placeholder="Ajouter une faiblesse..."
-                    className="mc-input flex-1 py-1 text-xs"
-                  />
-                  <button type="submit" className="mc-btn mc-btn-secondary py-1 px-2 text-xs min-h-[30px]">
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </form>
+                {editingBio && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addProfileListItem("weaknesses", newWeakness, () => setNewWeakness(""));
+                    }}
+                    className="flex gap-1.5 mt-2"
+                  >
+                    <input
+                      value={newWeakness}
+                      onChange={(e) => setNewWeakness(e.target.value)}
+                      placeholder="Ajouter une faiblesse..."
+                      className="mc-input flex-1 py-1 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="mc-btn mc-btn-secondary py-1 px-2 text-xs min-h-[30px]"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </form>
+                )}
               </div>
 
               {/* Domaines d'amélioration */}
               <div>
                 <div className="text-xs font-bold mb-1.5">Domaines d&apos;amélioration</div>
-                <div className="flex flex-wrap gap-1.5 mb-2">
+                <div className="flex flex-wrap gap-1.5">
                   {(profile.improvements ?? []).length === 0 ? (
                     <span className="text-[11px] italic text-[var(--mc-muted)]">
                       Aucun axe ajouté
@@ -393,37 +411,44 @@ export function ProfileModule() {
                         className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[var(--mc-band-lavender)] text-[var(--mc-band-lavender-fg)] font-bold"
                       >
                         {imp}
-                        <button
-                          type="button"
-                          onClick={() => removeProfileListItem("improvements", imp)}
-                          aria-label={`Supprimer ${imp}`}
-                          className="hover:opacity-75 cursor-pointer"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
+                        {editingBio && (
+                          <button
+                            type="button"
+                            onClick={() => removeProfileListItem("improvements", imp)}
+                            aria-label={`Supprimer ${imp}`}
+                            className="hover:opacity-75 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
                       </span>
                     ))
                   )}
                 </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addProfileListItem("improvements", newImprovement, () =>
-                      setNewImprovement("")
-                    );
-                  }}
-                  className="flex gap-1.5"
-                >
-                  <input
-                    value={newImprovement}
-                    onChange={(e) => setNewImprovement(e.target.value)}
-                    placeholder="Ajouter un axe..."
-                    className="mc-input flex-1 py-1 text-xs"
-                  />
-                  <button type="submit" className="mc-btn mc-btn-secondary py-1 px-2 text-xs min-h-[30px]">
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </form>
+                {editingBio && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addProfileListItem("improvements", newImprovement, () =>
+                        setNewImprovement("")
+                      );
+                    }}
+                    className="flex gap-1.5 mt-2"
+                  >
+                    <input
+                      value={newImprovement}
+                      onChange={(e) => setNewImprovement(e.target.value)}
+                      placeholder="Ajouter un axe..."
+                      className="mc-input flex-1 py-1 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="mc-btn mc-btn-secondary py-1 px-2 text-xs min-h-[30px]"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </form>
+                )}
               </div>
             </div>
 
@@ -431,46 +456,53 @@ export function ProfileModule() {
             <div>
               <div className="text-xs font-bold mb-1.5">Mes ambitions clés</div>
               {(profile.ambitions ?? []).length === 0 ? (
-                <p className="text-[11px] italic text-[var(--mc-muted)] mb-2">
+                <p className="text-[11px] italic text-[var(--mc-muted)]">
                   Aucune ambition ajoutée
                 </p>
               ) : (
-                <ul className="space-y-1.5 mb-2">
+                <ul className="space-y-1.5">
                   {profile.ambitions.map((a) => (
                     <li
                       key={a}
                       className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-[var(--mc-bg)] border border-[var(--mc-divider)]"
                     >
                       <span>✦ {a}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeProfileListItem("ambitions", a)}
-                        aria-label={`Supprimer ${a}`}
-                        className="p-0.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer shrink-0"
-                      >
-                        <X className="w-3.5 h-3.5 text-[#B5645F]" />
-                      </button>
+                      {editingBio && (
+                        <button
+                          type="button"
+                          onClick={() => removeProfileListItem("ambitions", a)}
+                          aria-label={`Supprimer ${a}`}
+                          className="p-0.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5 text-[#B5645F]" />
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  addProfileListItem("ambitions", newAmbition, () => setNewAmbition(""));
-                }}
-                className="flex gap-1.5"
-              >
-                <input
-                  value={newAmbition}
-                  onChange={(e) => setNewAmbition(e.target.value)}
-                  placeholder="Ajouter une ambition clé..."
-                  className="mc-input flex-1 py-1 text-xs"
-                />
-                <button type="submit" className="mc-btn mc-btn-primary py-1 px-3 text-xs min-h-[32px]">
-                  <Plus className="w-3.5 h-3.5" /> Ajouter
-                </button>
-              </form>
+              {editingBio && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    addProfileListItem("ambitions", newAmbition, () => setNewAmbition(""));
+                  }}
+                  className="flex gap-1.5 mt-2"
+                >
+                  <input
+                    value={newAmbition}
+                    onChange={(e) => setNewAmbition(e.target.value)}
+                    placeholder="Ajouter une ambition clé..."
+                    className="mc-input flex-1 py-1 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    className="mc-btn mc-btn-primary py-1 px-3 text-xs min-h-[32px]"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Ajouter
+                  </button>
+                </form>
+              )}
             </div>
           </div>
         </PlannerBox>
