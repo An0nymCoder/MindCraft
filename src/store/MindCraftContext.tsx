@@ -1,10 +1,11 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createEmptyState } from "@/data/seedData";
-import { generateId, TODAY_ISO } from "@/lib/utils";
+import { generateId } from "@/lib/utils";
 import {
   getSavedSession,
+  getUserStorageKey,
   loginAccount,
   registerAccount,
   saveSession,
@@ -28,13 +29,12 @@ import type {
 } from "@/types/mindcraft";
 
 export type AuthScreen = "splash" | "login" | "register";
-
-function getUserStorageKey(userId: string) {
-  return `mindcraft_life_os_data_${userId}`;
-}
+export type StorageMode = "cloud" | "local";
 
 interface MindCraftContextValue {
   user: SessionUser | null;
+  storageMode: StorageMode;
+  syncing: boolean;
   authScreen: AuthScreen;
   setAuthScreen: (screen: AuthScreen) => void;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
@@ -44,7 +44,7 @@ interface MindCraftContextValue {
     email: string;
     password: string;
   }) => Promise<{ ok: boolean; error?: string }>;
-  logout: () => void;
+  logout: () => Promise<void>;
   state: MindCraftState;
   hydrated: boolean;
   activeModule: ModuleId;
@@ -102,13 +102,16 @@ const MindCraftContext = createContext<MindCraftContextValue | null>(null);
 
 export function MindCraftProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [storageMode, setStorageMode] = useState<StorageMode>("local");
+  const [syncing, setSyncing] = useState(false);
   const [authScreen, setAuthScreen] = useState<AuthScreen>("splash");
   const [state, setState] = useState<MindCraftState>(() => createEmptyState());
   const [hydrated, setHydrated] = useState(false);
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [searchOpen, setSearchOpen] = useState(false);
+  const skipNextCloudSave = useRef(false);
 
-  const loadUserData = (sessionUser: SessionUser) => {
+  const loadLocalUserData = (sessionUser: SessionUser) => {
     try {
       const raw = window.localStorage.getItem(getUserStorageKey(sessionUser.id));
       if (raw) {
@@ -121,30 +124,100 @@ export function MindCraftProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // fallback
     }
-    setState(
-      createEmptyState(sessionUser.firstName, sessionUser.lastName, sessionUser.email)
-    );
+    setState(createEmptyState(sessionUser.firstName, sessionUser.lastName, sessionUser.email));
   };
 
-  // Hydrate existing session on mount
-  useEffect(() => {
-    const saved = getSavedSession();
-    if (saved) {
-      setUser(saved);
-      loadUserData(saved);
+  const loadCloudState = async (sessionUser: SessionUser) => {
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { state?: MindCraftState };
+        if (data.state) {
+          skipNextCloudSave.current = true;
+          setState(data.state);
+          return;
+        }
+      }
+    } catch {
+      // fallback
     }
-    setHydrated(true);
+    skipNextCloudSave.current = true;
+    setState(createEmptyState(sessionUser.firstName, sessionUser.lastName, sessionUser.email));
+  };
+
+  // Hydrate session (checks PostgreSQL backend first, falls back to local mode if no DATABASE_URL)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as { user: SessionUser | null; mode: StorageMode };
+          if (!active) return;
+          setStorageMode(data.mode);
+          if (data.mode === "cloud") {
+            if (data.user) {
+              setUser(data.user);
+              await loadCloudState(data.user);
+            }
+            if (active) setHydrated(true);
+            return;
+          }
+        }
+      } catch {
+        // fallback to local mode
+      }
+
+      if (!active) return;
+      setStorageMode("local");
+      const saved = getSavedSession();
+      if (saved) {
+        setUser(saved);
+        loadLocalUserData(saved);
+      }
+      setHydrated(true);
+    })();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Persist user-isolated state whenever it changes
+  // Persist state (debounced PUT /api/state in cloud mode, localStorage in local mode)
   useEffect(() => {
     if (!hydrated || !user) return;
-    try {
-      window.localStorage.setItem(getUserStorageKey(user.id), JSON.stringify(state));
-    } catch {
-      // ignore quota errors
+
+    if (storageMode === "local") {
+      try {
+        window.localStorage.setItem(getUserStorageKey(user.id), JSON.stringify(state));
+      } catch {
+        // ignore quota errors
+      }
+      return;
     }
-  }, [state, hydrated, user]);
+
+    if (skipNextCloudSave.current) {
+      skipNextCloudSave.current = false;
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setSyncing(true);
+      try {
+        await fetch("/api/state", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ state }),
+        });
+      } catch {
+        // ignore transient network errors
+      } finally {
+        setSyncing(false);
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [state, hydrated, user, storageMode]);
 
   // Apply theme & accent attributes
   useEffect(() => {
@@ -166,10 +239,30 @@ export function MindCraftProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const login = async (email: string, password: string) => {
+    if (storageMode === "cloud") {
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = (await res.json()) as { user?: SessionUser; error?: string };
+        if (!res.ok || !data.user) {
+          return { ok: false, error: data.error || "Erreur de connexion." };
+        }
+        setUser(data.user);
+        await loadCloudState(data.user);
+        setActiveModule("dashboard");
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Impossible de joindre le serveur." };
+      }
+    }
+
     const res = await loginAccount({ email, password });
     if (!res.ok) return res;
     setUser(res.user);
-    loadUserData(res.user);
+    loadLocalUserData(res.user);
     setActiveModule("dashboard");
     return { ok: true };
   };
@@ -180,23 +273,50 @@ export function MindCraftProvider({ children }: { children: React.ReactNode }) {
     email: string;
     password: string;
   }) => {
+    if (storageMode === "cloud") {
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(params),
+        });
+        const data = (await res.json()) as { user?: SessionUser; error?: string };
+        if (!res.ok || !data.user) {
+          return { ok: false, error: data.error || "Erreur d'inscription." };
+        }
+        setUser(data.user);
+        skipNextCloudSave.current = true;
+        setState(createEmptyState(data.user.firstName, data.user.lastName, data.user.email));
+        setActiveModule("dashboard");
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Impossible de joindre le serveur." };
+      }
+    }
+
     const res = await registerAccount(params);
     if (!res.ok) return res;
     setUser(res.user);
-    const fresh = createEmptyState(res.user.firstName, res.user.lastName, res.user.email);
-    setState(fresh);
+    setState(createEmptyState(res.user.firstName, res.user.lastName, res.user.email));
     setActiveModule("dashboard");
     return { ok: true };
   };
 
-  const logout = () => {
-    saveSession(null);
+  const logout = async () => {
+    if (storageMode === "cloud") {
+      try {
+        await fetch("/api/auth/logout", { method: "POST" });
+      } catch {
+        // ignore
+      }
+    } else {
+      saveSession(null);
+    }
     setUser(null);
     setAuthScreen("splash");
     setState(createEmptyState());
   };
 
-  // Real XP calculation starting cleanly at Level 1 (0 / 500 XP)
   const xpInfo = useMemo(() => {
     const completedTasks = state.tasks.filter((t) => t.status === "Completed").length;
     const completedGoals = state.goals.filter((g) => g.status === "Completed").length;
@@ -242,6 +362,8 @@ export function MindCraftProvider({ children }: { children: React.ReactNode }) {
 
   const value: MindCraftContextValue = {
     user,
+    storageMode,
+    syncing,
     authScreen,
     setAuthScreen,
     login,
@@ -454,16 +576,15 @@ export function MindCraftProvider({ children }: { children: React.ReactNode }) {
       if (!user) return;
       const fresh = createEmptyState(user.firstName, user.lastName, user.email);
       setState(fresh);
-      try {
-        window.localStorage.setItem(getUserStorageKey(user.id), JSON.stringify(fresh));
-      } catch {
-        // ignore
+      if (storageMode === "local") {
+        try {
+          window.localStorage.setItem(getUserStorageKey(user.id), JSON.stringify(fresh));
+        } catch {
+          // ignore
+        }
       }
     },
   };
-
-  // Avoid unused import warning for TODAY_ISO if needed later
-  void TODAY_ISO;
 
   return <MindCraftContext.Provider value={value}>{children}</MindCraftContext.Provider>;
 }

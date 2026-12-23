@@ -47,6 +47,7 @@ const PIE_COLORS = ["#5C7A3C", "#E3B1AE", "#B3CBE2", "#C8BEE0"];
 
 export function AdminDashboard() {
   const [hydrated, setHydrated] = useState(false);
+  const [storageMode, setStorageMode] = useState<"cloud" | "local">("local");
   const [session, setSession] = useState<SessionUser | null>(null);
   const [passcodeUnlocked, setPasscodeUnlocked] = useState(false);
   const [passcodeInput, setPasscodeInput] = useState("");
@@ -66,14 +67,62 @@ export function AdminDashboard() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<UserWithStats | null>(null);
 
-  const refreshUsers = () => {
+  const adminHeaders = (pass?: string): HeadersInit => {
+    const key = pass ?? (passcodeUnlocked ? passcodeInput.trim() : "");
+    return key ? { "x-admin-passcode": key } : {};
+  };
+
+  const refreshUsers = async (modeOverride?: "cloud" | "local", passOverride?: string) => {
+    const mode = modeOverride ?? storageMode;
+    if (mode === "cloud") {
+      try {
+        const res = await fetch("/api/admin/users", {
+          cache: "no-store",
+          headers: adminHeaders(passOverride),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { users: UserWithStats[] };
+          setUsers(data.users || []);
+        }
+      } catch {
+        // ignore
+      }
+      return;
+    }
     setUsers(getAllUsersWithStats());
   };
 
   useEffect(() => {
-    setSession(getSavedSession());
-    refreshUsers();
-    setHydrated(true);
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as { user: SessionUser | null; mode: "cloud" | "local" };
+          if (!active) return;
+          setStorageMode(data.mode);
+          if (data.mode === "cloud") {
+            setSession(data.user);
+            if (data.user?.role === "admin") {
+              await refreshUsers("cloud");
+            }
+            if (active) setHydrated(true);
+            return;
+          }
+        }
+      } catch {
+        // fallback local
+      }
+      if (!active) return;
+      setStorageMode("local");
+      setSession(getSavedSession());
+      setUsers(getAllUsersWithStats());
+      setHydrated(true);
+    })();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isAuthorized = session?.role === "admin" || passcodeUnlocked;
@@ -173,24 +222,81 @@ export function AdminDashboard() {
     e.preventDefault();
     setCreateError(null);
     const parts = newFullName.trim().split(/\s+/);
-    const res = await registerAccount({
-      firstName: parts[0] || "",
-      lastName: parts.slice(1).join(" "),
-      email: newEmail,
-      password: newPassword,
-      role: newRole,
-      autoLogin: false,
-    });
-    if (!res.ok) {
-      setCreateError(res.error);
-      return;
+    const firstName = parts[0] || "";
+    const lastName = parts.slice(1).join(" ");
+
+    if (storageMode === "cloud") {
+      try {
+        const res = await fetch("/api/admin/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...adminHeaders() },
+          body: JSON.stringify({
+            firstName,
+            lastName,
+            email: newEmail,
+            password: newPassword,
+            role: newRole,
+          }),
+        });
+        const data = (await res.json()) as { error?: string };
+        if (!res.ok) {
+          setCreateError(data.error || "Erreur création utilisateur.");
+          return;
+        }
+      } catch {
+        setCreateError("Impossible de joindre le serveur.");
+        return;
+      }
+    } else {
+      const res = await registerAccount({
+        firstName,
+        lastName,
+        email: newEmail,
+        password: newPassword,
+        role: newRole,
+        autoLogin: false,
+      });
+      if (!res.ok) {
+        setCreateError(res.error);
+        return;
+      }
     }
+
     setNewFullName("");
     setNewEmail("");
     setNewPassword("");
     setNewRole("user");
     setCreateOpen(false);
-    refreshUsers();
+    await refreshUsers();
+  };
+
+  const handleUpdateUser = async (
+    userId: string,
+    patch: Partial<{ role: UserRole; status: UserStatus }>
+  ) => {
+    if (storageMode === "cloud") {
+      await fetch(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...adminHeaders() },
+        body: JSON.stringify(patch),
+      });
+    } else {
+      updateUserAdmin(userId, patch);
+    }
+    await refreshUsers();
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    if (storageMode === "cloud") {
+      await fetch(`/api/admin/users/${userId}`, {
+        method: "DELETE",
+        headers: adminHeaders(),
+      });
+    } else {
+      deleteUserAdmin(userId);
+    }
+    setConfirmDelete(null);
+    await refreshUsers();
   };
 
   if (!hydrated) {
@@ -214,9 +320,23 @@ export function AdminDashboard() {
           </Link>
           <PlannerBox title="Accès Administrateur" bandColor="green">
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                if (passcodeInput.trim() === ADMIN_PASSCODE) {
+                const code = passcodeInput.trim();
+                if (storageMode === "cloud") {
+                  const res = await fetch("/api/admin/users", {
+                    cache: "no-store",
+                    headers: { "x-admin-passcode": code },
+                  });
+                  if (res.ok) {
+                    const data = (await res.json()) as { users: UserWithStats[] };
+                    setUsers(data.users || []);
+                    setPasscodeUnlocked(true);
+                    setPasscodeError(false);
+                  } else {
+                    setPasscodeError(true);
+                  }
+                } else if (code === ADMIN_PASSCODE) {
                   setPasscodeUnlocked(true);
                   setPasscodeError(false);
                 } else {
@@ -463,12 +583,11 @@ export function AdminDashboard() {
                             <div className="flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  updateUserAdmin(u.id, {
+                                onClick={() =>
+                                  handleUpdateUser(u.id, {
                                     role: u.role === "admin" ? "user" : "admin",
-                                  });
-                                  refreshUsers();
-                                }}
+                                  })
+                                }
                                 title={
                                   u.role === "admin"
                                     ? "Passer en utilisateur standard"
@@ -481,12 +600,11 @@ export function AdminDashboard() {
 
                               <button
                                 type="button"
-                                onClick={() => {
-                                  updateUserAdmin(u.id, {
+                                onClick={() =>
+                                  handleUpdateUser(u.id, {
                                     status: u.status === "active" ? "suspended" : "active",
-                                  });
-                                  refreshUsers();
-                                }}
+                                  })
+                                }
                                 title={
                                   u.status === "active"
                                     ? "Suspendre le compte"
@@ -733,11 +851,7 @@ export function AdminDashboard() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  deleteUserAdmin(confirmDelete.id);
-                  setConfirmDelete(null);
-                  refreshUsers();
-                }}
+                onClick={() => handleDeleteUser(confirmDelete.id)}
                 className="mc-btn mc-btn-danger"
               >
                 Supprimer définitivement
