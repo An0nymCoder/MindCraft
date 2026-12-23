@@ -19,6 +19,7 @@ import type {
   JournalEntry,
   MindCraftState,
   ModuleId,
+  NoteItem,
   Project,
   ScheduleEvent,
   Skill,
@@ -87,6 +88,11 @@ interface MindCraftContextValue {
   addCourse: (course: Omit<Course, "id">) => void;
   updateCourse: (id: string, patch: Partial<Course>) => void;
   deleteCourse: (id: string) => void;
+  // Notes
+  addNote: (note: Omit<NoteItem, "id" | "createdAt" | "updatedAt">) => void;
+  updateNote: (id: string, patch: Partial<Omit<NoteItem, "id" | "createdAt">>) => void;
+  deleteNote: (id: string) => void;
+  togglePinNote: (id: string) => void;
   // Journal
   addJournalEntry: (entry: Omit<JournalEntry, "id">) => void;
   updateJournalEntry: (id: string, patch: Partial<JournalEntry>) => void;
@@ -539,6 +545,38 @@ export function MindCraftProvider({ children }: { children: React.ReactNode }) {
       setState((s) => ({
         ...s,
         courses: s.courses.filter((c) => c.id !== id),
+      })),
+
+    addNote: (note) => {
+      const now = new Date().toISOString();
+      setState((s) => ({
+        ...s,
+        notes: [
+          { ...note, id: generateId("note"), createdAt: now, updatedAt: now },
+          ...(s.notes ?? []),
+        ],
+      }));
+    },
+    updateNote: (id, patch) => {
+      const now = new Date().toISOString();
+      setState((s) => ({
+        ...s,
+        notes: (s.notes ?? []).map((n) =>
+          n.id === id ? { ...n, ...patch, updatedAt: now } : n
+        ),
+      }));
+    },
+    deleteNote: (id) =>
+      setState((s) => ({
+        ...s,
+        notes: (s.notes ?? []).filter((n) => n.id !== id),
+      })),
+    togglePinNote: (id) =>
+      setState((s) => ({
+        ...s,
+        notes: (s.notes ?? []).map((n) =>
+          n.id === id ? { ...n, pinned: !n.pinned } : n
+        ),
       })),
 
     addJournalEntry: (entry) =>

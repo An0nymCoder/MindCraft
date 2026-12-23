@@ -8,6 +8,7 @@ export type ModuleId =
   | "tasks"
   | "priorities"
   | "learning"
+  | "notes"
   | "journal"
   | "analytics"
   | "settings";
@@ -178,6 +179,16 @@ export interface Course {
   color: string;
 }
 
+export interface NoteItem {
+  id: string;
+  title: string;
+  content: string;
+  color: "green" | "pink" | "blue" | "lavender";
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface JournalEntry {
   id: string;
   date: string; // YYYY-MM-DD
@@ -223,6 +234,7 @@ export interface MindCraftState {
   goals: Goal[];
   tasks: Task[];
   courses: Course[];
+  notes: NoteItem[];
   journal: JournalEntry[];
   settings: UserSettings;
   xpBonus: number;

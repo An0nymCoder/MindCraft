@@ -30,6 +30,7 @@ export function createEmptyState(
     goals: [],
     tasks: [],
     courses: [],
+    notes: [],
     journal: [],
     settings: {
       theme: "paper",

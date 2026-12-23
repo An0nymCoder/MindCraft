@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { BookOpen, Briefcase, Calendar, Check, GraduationCap, Search, Target } from "lucide-react";
+import { BookOpen, Briefcase, Calendar, Check, GraduationCap, Search, StickyNote, Target } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useMindCraft } from "@/store/MindCraftContext";
 import type { ModuleId } from "@/types/mindcraft";
@@ -73,6 +73,17 @@ export function GlobalSearchModal() {
           subtitle: `Learning · ${c.currentGrade}/20`,
           module: "learning",
           icon: GraduationCap,
+        });
+      }
+    }
+    for (const n of state.notes ?? []) {
+      if (n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q)) {
+        items.push({
+          id: n.id,
+          title: n.title,
+          subtitle: `Note · ${(n.content || "").slice(0, 60)}`,
+          module: "notes",
+          icon: StickyNote,
         });
       }
     }

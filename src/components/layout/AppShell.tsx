@@ -19,6 +19,7 @@ import {
   Shield,
   SlidersHorizontal,
   Star,
+  StickyNote,
   Sun,
   Target,
   User,
@@ -39,6 +40,7 @@ export const NAV_ITEMS: { id: ModuleId; label: string; icon: React.ComponentType
   { id: "tasks", label: "Tasks", icon: Check },
   { id: "priorities", label: "Priorities", icon: Star },
   { id: "learning", label: "Learning", icon: GraduationCap },
+  { id: "notes", label: "Notes", icon: StickyNote },
   { id: "journal", label: "Journal", icon: BookOpen },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "settings", label: "Settings", icon: SlidersHorizontal },
@@ -48,6 +50,7 @@ const WORKBOOK_TABS: { id: ModuleId; label: string }[] = [
   { id: "dashboard", label: "Dashboard" },
   { id: "routine", label: "Habit Tracker" },
   { id: "profile", label: "Vision Board" },
+  { id: "notes", label: "Notes" },
   { id: "journal", label: "Journal" },
   { id: "analytics", label: "Analytics" },
 ];

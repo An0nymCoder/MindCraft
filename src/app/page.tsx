@@ -14,6 +14,7 @@ import { GoalsModule } from "@/components/modules/GoalsModule";
 import { TasksModule } from "@/components/modules/TasksModule";
 import { PrioritiesModule } from "@/components/modules/PrioritiesModule";
 import { LearningModule } from "@/components/modules/LearningModule";
+import { NotesModule } from "@/components/modules/NotesModule";
 import { JournalModule } from "@/components/modules/JournalModule";
 import { AnalyticsModule } from "@/components/modules/AnalyticsModule";
 import { SettingsModule } from "@/components/modules/SettingsModule";
@@ -40,6 +41,8 @@ function ActiveModuleRouter() {
       return <PrioritiesModule />;
     case "learning":
       return <LearningModule />;
+    case "notes":
+      return <NotesModule />;
     case "journal":
       return <JournalModule />;
     case "analytics":
