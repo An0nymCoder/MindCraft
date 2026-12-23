@@ -513,58 +513,70 @@ export function ProfileModule() {
         title={`Compétences (${profile.skills.length})`}
         bandColor="blue"
         bandRight={
-          <button
-            type="button"
-            onClick={() => setSkillModal(true)}
-            className="text-[11px] font-bold underline cursor-pointer flex items-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" /> Ajouter
-          </button>
+          editingBio ? (
+            <button
+              type="button"
+              onClick={() => setSkillModal(true)}
+              className="text-[11px] font-bold underline cursor-pointer flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" /> Ajouter
+            </button>
+          ) : undefined
         }
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-0">
-          {profile.skills.map((sk) => (
-            <div
-              key={sk.id}
-              className="p-3.5 border-b border-[var(--mc-divider)] md:odd:border-r flex flex-col gap-2"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="font-bold text-sm">{sk.name}</div>
-                  <div className="text-[11px] text-[var(--mc-muted)]">{sk.category}</div>
+        {profile.skills.length === 0 ? (
+          <div className="p-5 text-xs text-[var(--mc-muted)] text-center">
+            Aucune compétence enregistrée.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-0">
+            {profile.skills.map((sk) => (
+              <div
+                key={sk.id}
+                className="p-3.5 border-b border-[var(--mc-divider)] md:odd:border-r flex flex-col gap-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-sm">{sk.name}</div>
+                    <div className="text-[11px] text-[var(--mc-muted)]">{sk.category}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold">
+                      {sk.level}% <span className="text-[var(--mc-muted)]">/ {sk.target}%</span>
+                    </span>
+                    {editingBio && (
+                      <button
+                        type="button"
+                        onClick={() => deleteSkill(sk.id)}
+                        aria-label={`Supprimer ${sk.name}`}
+                        className="p-1 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold">
-                    {sk.level}% <span className="text-[var(--mc-muted)]">/ {sk.target}%</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => deleteSkill(sk.id)}
-                    aria-label={`Supprimer ${sk.name}`}
-                    className="p-1 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
-                  </button>
+                <div className="flex items-center gap-2">
+                  <ProgressBar value={sk.level} />
+                  {editingBio && (
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={sk.level}
+                      onChange={(e) => updateSkill(sk.id, { level: Number(e.target.value) })}
+                      aria-label={`Niveau ${sk.name}`}
+                      className="w-20 accent-[var(--mc-accent)]"
+                    />
+                  )}
                 </div>
+                {sk.description && (
+                  <p className="text-[11px] text-[var(--mc-muted)]">{sk.description}</p>
+                )}
               </div>
-              <div className="flex items-center gap-2">
-                <ProgressBar value={sk.level} />
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={sk.level}
-                  onChange={(e) => updateSkill(sk.id, { level: Number(e.target.value) })}
-                  aria-label={`Niveau ${sk.name}`}
-                  className="w-20 accent-[var(--mc-accent)]"
-                />
-              </div>
-              {sk.description && (
-                <p className="text-[11px] text-[var(--mc-muted)]">{sk.description}</p>
-              )}
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </PlannerBox>
 
       {/* TIMELINE */}
@@ -572,54 +584,64 @@ export function ProfileModule() {
         title="Parcours académique, professionnel & certifications"
         bandColor="pink"
         bandRight={
-          <button
-            type="button"
-            onClick={() => setTlModal(true)}
-            className="text-[11px] font-bold underline cursor-pointer flex items-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" /> Ajouter
-          </button>
+          editingBio ? (
+            <button
+              type="button"
+              onClick={() => setTlModal(true)}
+              className="text-[11px] font-bold underline cursor-pointer flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" /> Ajouter
+            </button>
+          ) : undefined
         }
       >
-        <div className="divide-y divide-[var(--mc-divider)]">
-          {profile.timeline.map((item) => {
-            const Icon =
-              item.type === "academic"
-                ? GraduationCap
-                : item.type === "professional"
-                ? Briefcase
-                : Award;
-            return (
-              <div key={item.id} className="p-3.5 flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-[var(--mc-sidebar)] border border-[var(--mc-border)] shrink-0">
-                  <Icon className="w-4 h-4 text-[var(--mc-accent)]" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-sm">{item.title}</span>
-                    <span className="text-xs px-2 py-0.5 rounded bg-[var(--mc-sidebar)]">
-                      {item.period}
-                    </span>
+        {profile.timeline.length === 0 ? (
+          <div className="p-5 text-xs text-[var(--mc-muted)] text-center">
+            Aucune étape de parcours enregistrée.
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--mc-divider)]">
+            {profile.timeline.map((item) => {
+              const Icon =
+                item.type === "academic"
+                  ? GraduationCap
+                  : item.type === "professional"
+                  ? Briefcase
+                  : Award;
+              return (
+                <div key={item.id} className="p-3.5 flex items-start gap-3">
+                  <div className="p-2 rounded-lg bg-[var(--mc-sidebar)] border border-[var(--mc-border)] shrink-0">
+                    <Icon className="w-4 h-4 text-[var(--mc-accent)]" />
                   </div>
-                  <div className="text-xs font-bold text-[var(--mc-muted)] mt-0.5">
-                    {item.organization}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-sm">{item.title}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-[var(--mc-sidebar)]">
+                        {item.period}
+                      </span>
+                    </div>
+                    <div className="text-xs font-bold text-[var(--mc-muted)] mt-0.5">
+                      {item.organization}
+                    </div>
+                    {item.description && (
+                      <p className="text-xs text-[var(--mc-muted)] mt-1">{item.description}</p>
+                    )}
                   </div>
-                  {item.description && (
-                    <p className="text-xs text-[var(--mc-muted)] mt-1">{item.description}</p>
+                  {editingBio && (
+                    <button
+                      type="button"
+                      onClick={() => deleteTimelineItem(item.id)}
+                      aria-label="Supprimer cette étape"
+                      className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
+                    </button>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => deleteTimelineItem(item.id)}
-                  aria-label="Supprimer cette étape"
-                  className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </PlannerBox>
 
       {/* Add Skill Modal */}
