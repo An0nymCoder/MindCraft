@@ -4,6 +4,8 @@ import { getAuthenticatedUser } from "@/lib/server/auth";
 import { createEmptyState } from "@/data/seedData";
 import type { MindCraftState } from "@/types/mindcraft";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Database not configured" }, { status: 503 });

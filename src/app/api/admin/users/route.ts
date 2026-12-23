@@ -10,6 +10,8 @@ import { createEmptyState } from "@/data/seedData";
 import type { UserRole, UserStatus, UserWithStats } from "@/lib/auth";
 import type { MindCraftState } from "@/types/mindcraft";
 
+export const dynamic = "force-dynamic";
+
 async function requireAdmin(req: Request): Promise<boolean> {
   if (isAdminAuthorizedByHeader(req)) return true;
   const user = await getAuthenticatedUser();

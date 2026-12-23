@@ -7,6 +7,7 @@ import {
   BarChart3,
   CheckCircle2,
   Plus,
+  RefreshCw,
   Search,
   Shield,
   ShieldAlert,
@@ -394,8 +395,17 @@ export function AdminDashboard() {
             <span className="hidden sm:inline">App</span>
           </Link>
           <div className="min-w-0">
-            <div className="font-display text-sm sm:text-base tracking-wider text-[var(--mc-accent)] truncate">
-              MINDCRAFT · ADMIN
+            <div className="font-display text-sm sm:text-base tracking-wider text-[var(--mc-accent)] truncate flex items-center gap-2">
+              <span>MINDCRAFT · ADMIN</span>
+              <span
+                className={`text-[10px] font-mono-body px-2 py-0.5 rounded-full font-bold ${
+                  storageMode === "cloud"
+                    ? "bg-[#BBD6A0] text-[#2E3A24]"
+                    : "bg-[#F2C46B] text-[#2E3A24]"
+                }`}
+              >
+                {storageMode === "cloud" ? "PostgreSQL Cloud" : "Mode Local"}
+              </span>
             </div>
             <div className="text-[11px] text-[var(--mc-muted)] hidden sm:block">
               Gestion des utilisateurs &amp; Statistiques globales
@@ -403,11 +413,23 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        {/* Focused 2-tab switcher: ONLY Users & Stats */}
+        {/* Focused 2-tab switcher: ONLY Users & Stats + Refresh */}
         <nav className="flex items-center gap-1.5" aria-label="Navigation Admin">
           <button
             type="button"
-            onClick={() => setTab("users")}
+            onClick={() => refreshUsers()}
+            title="Actualiser la liste"
+            aria-label="Actualiser la liste"
+            className="mc-btn mc-btn-secondary text-xs py-1.5 px-2.5 min-h-[38px]"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab("users");
+              refreshUsers();
+            }}
             className={`mc-btn text-xs py-1.5 px-3 min-h-[38px] ${
               tab === "users" ? "mc-btn-primary" : "mc-btn-secondary"
             }`}

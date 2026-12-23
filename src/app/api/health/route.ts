@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { ensureSchema, getPool, isDatabaseConfigured } from "@/lib/server/db";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ ok: true, database: "not_configured" });
