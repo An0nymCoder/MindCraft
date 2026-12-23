@@ -131,45 +131,80 @@ export function LearningModule() {
         </PlannerBox>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Workload by Subject Chart (inspired by img2.jpeg!) */}
-        <PlannerBox title="Workload by subject (heures / semaine)" bandColor="blue">
-          <div className="h-[220px] w-full p-3">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={state.courses.map((c) => ({
-                  name: c.code,
-                  hours: c.workloadHoursPerWeek,
-                  color: c.color,
-                }))}
-                layout="vertical"
-                margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
-              >
-                <CartesianGrid stroke="var(--mc-divider)" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: "var(--mc-muted)" }} />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  width={65}
-                  tick={{ fontSize: 11, fill: "var(--mc-text)" }}
-                />
-                <Tooltip
-                  formatter={(v: number) => [`${v} h/sem`, "Charge"]}
-                  contentStyle={{
-                    backgroundColor: "var(--mc-card)",
-                    border: "2px solid var(--mc-border)",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                  }}
-                />
-                <Bar dataKey="hours" radius={[0, 6, 6, 0]}>
-                  {state.courses.map((c, idx) => (
-                    <Cell key={idx} fill={c.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        {/* Progression by Subject Chart (dynamic height + all labels visible) */}
+        <PlannerBox title="Évolution par matière (%)" bandColor="blue">
+          {state.courses.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[var(--mc-muted)]">
+              Ajoutez une matière pour suivre votre évolution.
+            </div>
+          ) : (
+            <div
+              className="w-full p-3"
+              style={{ height: `${Math.max(220, state.courses.length * 34 + 48)}px` }}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={state.courses.map((c) => ({
+                    label: c.code || c.name.slice(0, 12),
+                    fullName: c.name,
+                    progress: c.progress,
+                    color:
+                      c.progress >= 75
+                        ? "#5C7A3C"
+                        : c.progress >= 45
+                        ? "#4E7294"
+                        : "#C98A2E",
+                  }))}
+                  layout="vertical"
+                  margin={{ top: 6, right: 24, left: 6, bottom: 6 }}
+                  barSize={18}
+                >
+                  <CartesianGrid stroke="var(--mc-divider)" horizontal={false} />
+                  <XAxis
+                    type="number"
+                    domain={[0, 100]}
+                    ticks={[0, 25, 50, 75, 100]}
+                    tickFormatter={(v) => `${v}%`}
+                    tick={{ fontSize: 11, fill: "var(--mc-muted)" }}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="label"
+                    width={84}
+                    interval={0}
+                    tick={{ fontSize: 11, fill: "var(--mc-text)" }}
+                  />
+                  <Tooltip
+                    formatter={(v: number) => [`${v}%`, "Évolution"]}
+                    labelFormatter={(_, payload) =>
+                      payload?.[0]?.payload?.fullName || ""
+                    }
+                    contentStyle={{
+                      backgroundColor: "var(--mc-card)",
+                      border: "2px solid var(--mc-border)",
+                      borderRadius: "8px",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Bar dataKey="progress" radius={[0, 6, 6, 0]}>
+                    {state.courses.map((c, idx) => (
+                      <Cell
+                        key={idx}
+                        fill={
+                          c.progress >= 75
+                            ? "#5C7A3C"
+                            : c.progress >= 45
+                            ? "#4E7294"
+                            : "#C98A2E"
+                        }
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </PlannerBox>
 
         {/* Upcoming Assignments */}
