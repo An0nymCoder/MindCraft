@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { CheckCircle2, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, ChevronRight, Edit3, Plus, Trash2 } from "lucide-react";
 import { useMindCraft } from "@/store/MindCraftContext";
 import { PlannerBox } from "@/components/ui/PlannerBox";
 import { PriorityBadge } from "@/components/ui/PriorityBadge";
@@ -20,6 +20,7 @@ export function GoalsModule() {
   const { state, addGoal, updateGoal, deleteGoal, getGoalProgress } = useMindCraft();
   const [domainFilter, setDomainFilter] = useState("ALL");
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -30,6 +31,32 @@ export function GoalsModule() {
   const [priority, setPriority] = useState<PriorityLevel>("High");
   const [successIndicator, setSuccessIndicator] = useState("");
 
+  const openCreateGoal = () => {
+    setEditingGoal(null);
+    setTitle("");
+    setDescription("");
+    setDomain("Projets");
+    setLevel("monthly");
+    setParentId("");
+    setDueDate("2026-12-31");
+    setPriority("High");
+    setSuccessIndicator("");
+    setModalOpen(true);
+  };
+
+  const openEditGoal = (g: Goal) => {
+    setEditingGoal(g);
+    setTitle(g.title);
+    setDescription(g.description);
+    setDomain(g.domain);
+    setLevel(g.level);
+    setParentId(g.parentId || "");
+    setDueDate(g.dueDate);
+    setPriority(g.priority);
+    setSuccessIndicator(g.successIndicator);
+    setModalOpen(true);
+  };
+
   const filteredGoals = useMemo(
     () =>
       domainFilter === "ALL"
@@ -38,24 +65,32 @@ export function GoalsModule() {
     [state.goals, domainFilter]
   );
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    addGoal({
+    const payload = {
       title: title.trim(),
       description: description.trim(),
       domain,
       level,
       parentId: parentId || undefined,
-      startDate: TODAY_ISO,
       dueDate,
       priority,
-      progress: 0,
-      autoProgress: false,
       expectedOutcome: description.trim(),
       successIndicator: successIndicator.trim() || "100% accompli",
-      status: "In Progress",
-    });
+    };
+    if (editingGoal) {
+      updateGoal(editingGoal.id, payload);
+    } else {
+      addGoal({
+        ...payload,
+        startDate: TODAY_ISO,
+        progress: 0,
+        autoProgress: false,
+        status: "In Progress",
+      });
+    }
+    setEditingGoal(null);
     setTitle("");
     setDescription("");
     setSuccessIndicator("");
@@ -126,6 +161,14 @@ export function GoalsModule() {
             {children.length > 0 && <span>· {children.length} sous-obj.</span>}
             <button
               type="button"
+              onClick={() => openEditGoal(goal)}
+              aria-label="Modifier l'objectif"
+              className="p-1 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-[var(--mc-muted)]" />
+            </button>
+            <button
+              type="button"
               onClick={() => deleteGoal(goal.id)}
               aria-label="Supprimer l'objectif"
               className="p-1 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
@@ -151,7 +194,7 @@ export function GoalsModule() {
           <span className="mc-tag">Hiérarchie Annuel → Mensuel → Hebdomadaire</span>
           <h1 className="font-display text-xl sm:text-2xl mt-2">GOALS</h1>
         </div>
-        <button type="button" onClick={() => setModalOpen(true)} className="mc-btn mc-btn-primary">
+        <button type="button" onClick={openCreateGoal} className="mc-btn mc-btn-primary">
           <Plus className="w-4 h-4" /> Nouvel objectif
         </button>
       </div>
@@ -201,14 +244,14 @@ export function GoalsModule() {
         );
       })}
 
-      {/* Add Goal Modal */}
+      {/* Add / Edit Goal Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Créer un objectif"
+        title={editingGoal ? "Modifier l'objectif" : "Créer un objectif"}
         bandColor="green"
       >
-        <form onSubmit={handleAdd} className="flex flex-col gap-3">
+        <form onSubmit={handleSave} className="flex flex-col gap-3">
           <div>
             <label className="block text-xs font-bold mb-1">Titre *</label>
             <input
@@ -314,7 +357,7 @@ export function GoalsModule() {
               Annuler
             </button>
             <button type="submit" className="mc-btn mc-btn-primary">
-              Créer
+              {editingGoal ? "Enregistrer" : "Créer"}
             </button>
           </div>
         </form>

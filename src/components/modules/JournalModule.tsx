@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Edit3, Plus, Search, Trash2 } from "lucide-react";
 import { useMindCraft } from "@/store/MindCraftContext";
 import { PlannerBox } from "@/components/ui/PlannerBox";
 import { Modal } from "@/components/ui/Modal";
@@ -25,10 +25,11 @@ const PERIODS: { id: "all" | JournalEntry["periodType"]; label: string }[] = [
 ];
 
 export function JournalModule() {
-  const { state, addJournalEntry, deleteJournalEntry } = useMindCraft();
+  const { state, addJournalEntry, updateJournalEntry, deleteJournalEntry } = useMindCraft();
   const [periodFilter, setPeriodFilter] = useState<"all" | JournalEntry["periodType"]>("all");
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
 
   const [date, setDate] = useState(TODAY_ISO);
   const [periodType, setPeriodType] = useState<JournalEntry["periodType"]>("daily");
@@ -39,6 +40,34 @@ export function JournalModule() {
   const [lessons, setLessons] = useState("");
   const [gratitude, setGratitude] = useState("");
   const [tomorrowPrep, setTomorrowPrep] = useState("");
+
+  const openCreateEntry = () => {
+    setEditingEntry(null);
+    setDate(TODAY_ISO);
+    setPeriodType("daily");
+    setMood("Concentré");
+    setSummary("");
+    setWins("");
+    setChallenges("");
+    setLessons("");
+    setGratitude("");
+    setTomorrowPrep("");
+    setModalOpen(true);
+  };
+
+  const openEditEntry = (entry: JournalEntry) => {
+    setEditingEntry(entry);
+    setDate(entry.date);
+    setPeriodType(entry.periodType);
+    setMood(entry.mood);
+    setSummary(entry.summary);
+    setWins(entry.wins);
+    setChallenges(entry.challenges);
+    setLessons(entry.lessons);
+    setGratitude(entry.gratitude);
+    setTomorrowPrep(entry.tomorrowPrep);
+    setModalOpen(true);
+  };
 
   const filtered = useMemo(() => {
     return state.journal.filter((j) => {
@@ -60,7 +89,7 @@ export function JournalModule() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!summary.trim()) return;
-    addJournalEntry({
+    const payload = {
       date,
       periodType,
       mood,
@@ -72,7 +101,13 @@ export function JournalModule() {
       improvements: "",
       gratitude: gratitude.trim(),
       tomorrowPrep: tomorrowPrep.trim(),
-    });
+    };
+    if (editingEntry) {
+      updateJournalEntry(editingEntry.id, payload);
+    } else {
+      addJournalEntry(payload);
+    }
+    setEditingEntry(null);
     setSummary("");
     setWins("");
     setChallenges("");
@@ -89,7 +124,7 @@ export function JournalModule() {
           <span className="mc-tag">Journal personnel & Bilans périodiques</span>
           <h1 className="font-display text-xl sm:text-2xl mt-2">JOURNAL</h1>
         </div>
-        <button type="button" onClick={() => setModalOpen(true)} className="mc-btn mc-btn-primary">
+        <button type="button" onClick={openCreateEntry} className="mc-btn mc-btn-primary">
           <Plus className="w-4 h-4" /> Nouvelle entrée
         </button>
       </div>
@@ -141,6 +176,14 @@ export function JournalModule() {
                   <span className="text-[11px] px-2 py-0.5 rounded bg-black/15">
                     {entry.mood}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => openEditEntry(entry)}
+                    aria-label="Modifier cette entrée"
+                    className="p-1 rounded hover:bg-black/15 cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => deleteJournalEntry(entry.id)}
@@ -199,11 +242,11 @@ export function JournalModule() {
         )}
       </div>
 
-      {/* Add Entry Modal */}
+      {/* Add / Edit Entry Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Nouvelle entrée de journal"
+        title={editingEntry ? "Modifier l'entrée de journal" : "Nouvelle entrée de journal"}
         bandColor="lavender"
         maxWidth="max-w-xl"
       >

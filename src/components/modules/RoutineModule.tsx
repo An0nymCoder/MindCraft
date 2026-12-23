@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Flame, Plus, Trash2 } from "lucide-react";
+import { Edit3, Flame, Plus, Trash2 } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -15,7 +15,7 @@ import { useMindCraft } from "@/store/MindCraftContext";
 import { PlannerBox } from "@/components/ui/PlannerBox";
 import { Modal } from "@/components/ui/Modal";
 import { getHabitStreak, TODAY_ISO } from "@/lib/utils";
-import type { RoutineType } from "@/types/mindcraft";
+import type { Habit, RoutineType } from "@/types/mindcraft";
 
 const ROUTINE_TYPES: RoutineType[] = [
   "Morning Routine",
@@ -34,15 +34,36 @@ const WEEKS = [
 ];
 
 export function RoutineModule() {
-  const { state, toggleHabitDay, addHabit, deleteHabit } = useMindCraft();
+  const { state, toggleHabitDay, addHabit, updateHabit, deleteHabit } = useMindCraft();
   const [routineFilter, setRoutineFilter] = useState<string>("ALL");
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [routineType, setRoutineType] = useState<RoutineType>("Morning Routine");
   const [preferredTime, setPreferredTime] = useState("08:00");
   const [durationMinutes, setDurationMinutes] = useState(30);
+
+  const openCreateHabit = () => {
+    setEditingHabit(null);
+    setName("");
+    setDescription("");
+    setRoutineType("Morning Routine");
+    setPreferredTime("08:00");
+    setDurationMinutes(30);
+    setModalOpen(true);
+  };
+
+  const openEditHabit = (h: Habit) => {
+    setEditingHabit(h);
+    setName(h.name);
+    setDescription(h.description);
+    setRoutineType(h.routineType);
+    setPreferredTime(h.preferredTime);
+    setDurationMinutes(h.durationMinutes);
+    setModalOpen(true);
+  };
 
   const visibleHabits = useMemo(
     () =>
@@ -81,18 +102,24 @@ export function RoutineModule() {
     [state.habits]
   );
 
-  const handleAddHabit = (e: React.FormEvent) => {
+  const handleSaveHabit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    addHabit({
+    const payload = {
       name: name.trim(),
       description: description.trim(),
       routineType,
       category: routineType.replace(" Routine", ""),
       preferredTime,
-      frequency: "Quotidienne",
+      frequency: "Quotidienne" as const,
       durationMinutes: Number(durationMinutes) || 20,
-    });
+    };
+    if (editingHabit) {
+      updateHabit(editingHabit.id, payload);
+    } else {
+      addHabit(payload);
+    }
+    setEditingHabit(null);
     setName("");
     setDescription("");
     setModalOpen(false);
@@ -105,7 +132,7 @@ export function RoutineModule() {
           <span className="mc-tag">Habit Tracker · Décembre 2026</span>
           <h1 className="font-display text-xl sm:text-2xl mt-2">MY ROUTINE</h1>
         </div>
-        <button type="button" onClick={() => setModalOpen(true)} className="mc-btn mc-btn-primary">
+        <button type="button" onClick={openCreateHabit} className="mc-btn mc-btn-primary">
           <Plus className="w-4 h-4" /> Nouvelle habitude
         </button>
       </div>
@@ -249,14 +276,24 @@ export function RoutineModule() {
                             {habit.routineType.replace(" Routine", "")}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => deleteHabit(habit.id)}
-                          aria-label={`Supprimer ${habit.name}`}
-                          className="p-1 rounded hover:bg-[#F0A59B]/40 cursor-pointer shrink-0"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
-                        </button>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditHabit(habit)}
+                            aria-label={`Modifier ${habit.name}`}
+                            className="p-1 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5 text-[var(--mc-muted)]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteHabit(habit.id)}
+                            aria-label={`Supprimer ${habit.name}`}
+                            className="p-1 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
+                          </button>
+                        </div>
                       </div>
                     </td>
                     <td className="p-1.5 text-center border-r border-[var(--mc-border)] font-bold">
@@ -297,14 +334,14 @@ export function RoutineModule() {
         </div>
       </PlannerBox>
 
-      {/* Add Habit Modal */}
+      {/* Add / Edit Habit Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Nouvelle habitude"
+        title={editingHabit ? "Modifier l'habitude" : "Nouvelle habitude"}
         bandColor="lavender"
       >
-        <form onSubmit={handleAddHabit} className="flex flex-col gap-3">
+        <form onSubmit={handleSaveHabit} className="flex flex-col gap-3">
           <div>
             <label className="block text-xs font-bold mb-1">Nom de l&apos;habitude *</label>
             <input
@@ -368,7 +405,7 @@ export function RoutineModule() {
               Annuler
             </button>
             <button type="submit" className="mc-btn mc-btn-primary">
-              Créer
+              {editingHabit ? "Enregistrer" : "Créer"}
             </button>
           </div>
         </form>

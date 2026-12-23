@@ -282,6 +282,53 @@ export function ProjectsModule() {
           <div className="flex flex-col gap-4 text-sm">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
+                <label className="block text-xs font-bold mb-1">Nom du projet</label>
+                <input
+                  value={activeDetail.name}
+                  onChange={(e) => updateProject(activeDetail.id, { name: e.target.value })}
+                  className="mc-input w-full"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Catégorie</label>
+                <select
+                  value={activeDetail.category}
+                  onChange={(e) => updateProject(activeDetail.id, { category: e.target.value })}
+                  className="mc-input w-full"
+                >
+                  {state.settings.customCategories.projects.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Description courte</label>
+                <input
+                  value={activeDetail.shortDescription}
+                  onChange={(e) =>
+                    updateProject(activeDetail.id, { shortDescription: e.target.value })
+                  }
+                  className="mc-input w-full"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Échéance</label>
+                <input
+                  type="date"
+                  value={activeDetail.dueDate}
+                  onChange={(e) => updateProject(activeDetail.id, { dueDate: e.target.value })}
+                  className="mc-input w-full"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
                 <label className="block text-xs font-bold mb-1">Statut</label>
                 <select
                   value={activeDetail.status}

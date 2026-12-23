@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Edit3, Plus, Trash2 } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -17,10 +17,12 @@ import { PlannerBox } from "@/components/ui/PlannerBox";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Modal } from "@/components/ui/Modal";
 import { formatDateFr } from "@/lib/utils";
+import type { Course } from "@/types/mindcraft";
 
 export function LearningModule() {
   const { state, addCourse, updateCourse, deleteCourse } = useMindCraft();
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
 
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -31,6 +33,32 @@ export function LearningModule() {
   const [nextAssignment, setNextAssignment] = useState("");
   const [nextDeadline, setNextDeadline] = useState("2027-01-10");
 
+  const openCreateCourse = () => {
+    setEditingCourse(null);
+    setName("");
+    setCode("");
+    setInstructor("");
+    setWorkload(4);
+    setCurrentGrade(15);
+    setTargetGrade(17);
+    setNextAssignment("");
+    setNextDeadline("2027-01-10");
+    setModalOpen(true);
+  };
+
+  const openEditCourse = (c: Course) => {
+    setEditingCourse(c);
+    setName(c.name);
+    setCode(c.code);
+    setInstructor(c.instructor);
+    setWorkload(c.workloadHoursPerWeek);
+    setCurrentGrade(c.currentGrade);
+    setTargetGrade(c.targetGrade);
+    setNextAssignment(c.nextAssignment);
+    setNextDeadline(c.nextDeadline);
+    setModalOpen(true);
+  };
+
   const avgGrade = state.courses.length
     ? (
         state.courses.reduce((acc, c) => acc + c.currentGrade, 0) / state.courses.length
@@ -38,21 +66,29 @@ export function LearningModule() {
     : "0.0";
   const totalWorkload = state.courses.reduce((acc, c) => acc + c.workloadHoursPerWeek, 0);
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    addCourse({
+    const payload = {
       name: name.trim(),
       code: code.trim() || "MOD-101",
       instructor: instructor.trim() || "Auto-formation",
       workloadHoursPerWeek: Number(workload) || 4,
-      progress: 25,
       currentGrade: Number(currentGrade) || 15,
       targetGrade: Number(targetGrade) || 17,
       nextAssignment: nextAssignment.trim() || "Évaluation intermédiaire",
       nextDeadline,
-      color: "#5C7A3C",
-    });
+    };
+    if (editingCourse) {
+      updateCourse(editingCourse.id, payload);
+    } else {
+      addCourse({
+        ...payload,
+        progress: 25,
+        color: "#5C7A3C",
+      });
+    }
+    setEditingCourse(null);
     setName("");
     setCode("");
     setInstructor("");
@@ -67,7 +103,7 @@ export function LearningModule() {
           <span className="mc-tag">Academic & Learning Dashboard · 2026–2027</span>
           <h1 className="font-display text-xl sm:text-2xl mt-2">LEARNING</h1>
         </div>
-        <button type="button" onClick={() => setModalOpen(true)} className="mc-btn mc-btn-primary">
+        <button type="button" onClick={openCreateCourse} className="mc-btn mc-btn-primary">
           <Plus className="w-4 h-4" /> Ajouter un cours
         </button>
       </div>
@@ -194,6 +230,14 @@ export function LearningModule() {
                 </div>
                 <button
                   type="button"
+                  onClick={() => openEditCourse(c)}
+                  aria-label={`Modifier ${c.name}`}
+                  className="p-1.5 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                >
+                  <Edit3 className="w-4 h-4 text-[var(--mc-muted)]" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => deleteCourse(c.id)}
                   aria-label={`Supprimer ${c.name}`}
                   className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
@@ -206,14 +250,14 @@ export function LearningModule() {
         </div>
       </PlannerBox>
 
-      {/* Add Course Modal */}
+      {/* Add / Edit Course Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Nouvelle matière / formation"
+        title={editingCourse ? "Modifier la matière" : "Nouvelle matière / formation"}
         bandColor="blue"
       >
-        <form onSubmit={handleAdd} className="flex flex-col gap-3">
+        <form onSubmit={handleSave} className="flex flex-col gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold mb-1">Nom du cours *</label>
@@ -299,7 +343,7 @@ export function LearningModule() {
               Annuler
             </button>
             <button type="submit" className="mc-btn mc-btn-primary">
-              Ajouter
+              {editingCourse ? "Enregistrer" : "Ajouter"}
             </button>
           </div>
         </form>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Edit3, Plus, Trash2 } from "lucide-react";
 import { useMindCraft } from "@/store/MindCraftContext";
 import { PlannerBox } from "@/components/ui/PlannerBox";
 import { Modal } from "@/components/ui/Modal";
@@ -34,6 +34,7 @@ export function ScheduleModule() {
   const [view, setView] = useState<CalendarView>("day");
   const [selectedDate, setSelectedDate] = useState(TODAY_ISO);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -44,6 +45,34 @@ export function ScheduleModule() {
   const [priority, setPriority] = useState<PriorityLevel>("Medium");
   const [recurrence, setRecurrence] = useState<ScheduleEvent["recurrence"]>("none");
   const [projectId, setProjectId] = useState("");
+
+  const openCreateEvent = () => {
+    setEditingEvent(null);
+    setTitle("");
+    setDescription("");
+    setCategory("Project");
+    setDate(selectedDate);
+    setStartTime("10:00");
+    setEndTime("11:00");
+    setPriority("Medium");
+    setRecurrence("none");
+    setProjectId("");
+    setModalOpen(true);
+  };
+
+  const openEditEvent = (ev: ScheduleEvent) => {
+    setEditingEvent(ev);
+    setTitle(ev.title);
+    setDescription(ev.description);
+    setCategory(ev.category);
+    setDate(ev.date);
+    setStartTime(ev.startTime);
+    setEndTime(ev.endTime);
+    setPriority(ev.priority);
+    setRecurrence(ev.recurrence);
+    setProjectId(ev.projectId || "");
+    setModalOpen(true);
+  };
 
   const overlaps = useMemo(() => detectOverlaps(state.events), [state.events]);
 
@@ -60,10 +89,10 @@ export function ScheduleModule() {
     []
   );
 
-  const handleAddEvent = (e: React.FormEvent) => {
+  const handleSaveEvent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    addEvent({
+    const payload = {
       title: title.trim(),
       description: description.trim(),
       category,
@@ -72,9 +101,14 @@ export function ScheduleModule() {
       endTime,
       recurrence,
       priority,
-      status: "Scheduled",
       projectId: projectId || undefined,
-    });
+    };
+    if (editingEvent) {
+      updateEvent(editingEvent.id, payload);
+    } else {
+      addEvent({ ...payload, status: "Scheduled" });
+    }
+    setEditingEvent(null);
     setTitle("");
     setDescription("");
     setModalOpen(false);
@@ -89,10 +123,7 @@ export function ScheduleModule() {
         </div>
         <button
           type="button"
-          onClick={() => {
-            setDate(selectedDate);
-            setModalOpen(true);
-          }}
+          onClick={openCreateEvent}
           className="mc-btn mc-btn-primary"
         >
           <Plus className="w-4 h-4" /> Nouvel événement
@@ -205,6 +236,14 @@ export function ScheduleModule() {
                         }`}
                       >
                         {ev.status === "Completed" ? "Fait ✓" : "Marquer fait"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditEvent(ev)}
+                        aria-label="Modifier événement"
+                        className="p-1.5 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                      >
+                        <Edit3 className="w-4 h-4 text-[var(--mc-muted)]" />
                       </button>
                       <button
                         type="button"
@@ -337,14 +376,14 @@ export function ScheduleModule() {
         </PlannerBox>
       )}
 
-      {/* Create Event Modal */}
+      {/* Create / Edit Event Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Planifier un événement"
+        title={editingEvent ? "Modifier l'événement" : "Planifier un événement"}
         bandColor="blue"
       >
-        <form onSubmit={handleAddEvent} className="flex flex-col gap-3">
+        <form onSubmit={handleSaveEvent} className="flex flex-col gap-3">
           <div>
             <label className="block text-xs font-bold mb-1">Titre *</label>
             <input
@@ -456,7 +495,7 @@ export function ScheduleModule() {
               Annuler
             </button>
             <button type="submit" className="mc-btn mc-btn-primary">
-              Planifier
+              {editingEvent ? "Enregistrer" : "Planifier"}
             </button>
           </div>
         </form>

@@ -7,7 +7,7 @@ import { PlannerBox } from "@/components/ui/PlannerBox";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Modal } from "@/components/ui/Modal";
 import { TODAY_ISO } from "@/lib/utils";
-import type { TimelineItem } from "@/types/mindcraft";
+import type { Skill, TimelineItem } from "@/types/mindcraft";
 
 const SKILL_CATEGORIES = [
   "Informatique",
@@ -21,8 +21,16 @@ const SKILL_CATEGORIES = [
 ];
 
 export function ProfileModule() {
-  const { state, updateProfile, addSkill, updateSkill, deleteSkill, addTimelineItem, deleteTimelineItem } =
-    useMindCraft();
+  const {
+    state,
+    updateProfile,
+    addSkill,
+    updateSkill,
+    deleteSkill,
+    addTimelineItem,
+    updateTimelineItem,
+    deleteTimelineItem,
+  } = useMindCraft();
   const { profile } = state;
 
   const [editingBio, setEditingBio] = useState(false);
@@ -34,6 +42,7 @@ export function ProfileModule() {
   const [vision, setVision] = useState(profile.vision);
 
   const [skillModal, setSkillModal] = useState(false);
+  const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
   const [skName, setSkName] = useState("");
   const [skCat, setSkCat] = useState(SKILL_CATEGORIES[1]);
   const [skLevel, setSkLevel] = useState(70);
@@ -41,11 +50,52 @@ export function ProfileModule() {
   const [skDesc, setSkDesc] = useState("");
 
   const [tlModal, setTlModal] = useState(false);
+  const [editingTl, setEditingTl] = useState<TimelineItem | null>(null);
   const [tlType, setTlType] = useState<TimelineItem["type"]>("academic");
   const [tlTitle, setTlTitle] = useState("");
   const [tlOrg, setTlOrg] = useState("");
   const [tlPeriod, setTlPeriod] = useState("2026");
   const [tlDesc, setTlDesc] = useState("");
+
+  const openCreateSkill = () => {
+    setEditingSkill(null);
+    setSkName("");
+    setSkCat(SKILL_CATEGORIES[1]);
+    setSkLevel(70);
+    setSkTarget(90);
+    setSkDesc("");
+    setSkillModal(true);
+  };
+
+  const openEditSkill = (sk: Skill) => {
+    setEditingSkill(sk);
+    setSkName(sk.name);
+    setSkCat(sk.category);
+    setSkLevel(sk.level);
+    setSkTarget(sk.target);
+    setSkDesc(sk.description);
+    setSkillModal(true);
+  };
+
+  const openCreateTl = () => {
+    setEditingTl(null);
+    setTlType("academic");
+    setTlTitle("");
+    setTlOrg("");
+    setTlPeriod("2026");
+    setTlDesc("");
+    setTlModal(true);
+  };
+
+  const openEditTl = (item: TimelineItem) => {
+    setEditingTl(item);
+    setTlType(item.type);
+    setTlTitle(item.title);
+    setTlOrg(item.organization);
+    setTlPeriod(item.period);
+    setTlDesc(item.description);
+    setTlModal(true);
+  };
 
   const [newValue, setNewValue] = useState("");
   const [newStrength, setNewStrength] = useState("");
@@ -80,32 +130,43 @@ export function ProfileModule() {
     setEditingBio(false);
   };
 
-  const handleAddSkill = (e: React.FormEvent) => {
+  const handleSaveSkill = (e: React.FormEvent) => {
     e.preventDefault();
     if (!skName.trim()) return;
-    addSkill({
+    const payload = {
       name: skName.trim(),
       category: skCat,
       level: skLevel,
       target: skTarget,
       description: skDesc.trim(),
-      acquiredDate: TODAY_ISO,
-    });
+    };
+    if (editingSkill) {
+      updateSkill(editingSkill.id, payload);
+    } else {
+      addSkill({ ...payload, acquiredDate: TODAY_ISO });
+    }
+    setEditingSkill(null);
     setSkName("");
     setSkDesc("");
     setSkillModal(false);
   };
 
-  const handleAddTimeline = (e: React.FormEvent) => {
+  const handleSaveTimeline = (e: React.FormEvent) => {
     e.preventDefault();
     if (!tlTitle.trim()) return;
-    addTimelineItem({
+    const payload = {
       type: tlType,
       title: tlTitle.trim(),
       organization: tlOrg.trim(),
       period: tlPeriod.trim(),
       description: tlDesc.trim(),
-    });
+    };
+    if (editingTl) {
+      updateTimelineItem(editingTl.id, payload);
+    } else {
+      addTimelineItem(payload);
+    }
+    setEditingTl(null);
     setTlTitle("");
     setTlOrg("");
     setTlDesc("");
@@ -516,7 +577,7 @@ export function ProfileModule() {
           editingBio ? (
             <button
               type="button"
-              onClick={() => setSkillModal(true)}
+              onClick={openCreateSkill}
               className="text-[11px] font-bold underline cursor-pointer flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" /> Ajouter
@@ -545,14 +606,24 @@ export function ProfileModule() {
                       {sk.level}% <span className="text-[var(--mc-muted)]">/ {sk.target}%</span>
                     </span>
                     {editingBio && (
-                      <button
-                        type="button"
-                        onClick={() => deleteSkill(sk.id)}
-                        aria-label={`Supprimer ${sk.name}`}
-                        className="p-1 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditSkill(sk)}
+                          aria-label={`Modifier ${sk.name}`}
+                          className="p-1 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-[var(--mc-muted)]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteSkill(sk.id)}
+                          aria-label={`Supprimer ${sk.name}`}
+                          className="p-1 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -587,7 +658,7 @@ export function ProfileModule() {
           editingBio ? (
             <button
               type="button"
-              onClick={() => setTlModal(true)}
+              onClick={openCreateTl}
               className="text-[11px] font-bold underline cursor-pointer flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" /> Ajouter
@@ -628,14 +699,24 @@ export function ProfileModule() {
                     )}
                   </div>
                   {editingBio && (
-                    <button
-                      type="button"
-                      onClick={() => deleteTimelineItem(item.id)}
-                      aria-label="Supprimer cette étape"
-                      className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditTl(item)}
+                        aria-label="Modifier cette étape"
+                        className="p-1.5 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5 text-[var(--mc-muted)]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteTimelineItem(item.id)}
+                        aria-label="Supprimer cette étape"
+                        className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
+                      </button>
+                    </div>
                   )}
                 </div>
               );
@@ -644,14 +725,14 @@ export function ProfileModule() {
         )}
       </PlannerBox>
 
-      {/* Add Skill Modal */}
+      {/* Add / Edit Skill Modal */}
       <Modal
         open={skillModal}
         onClose={() => setSkillModal(false)}
-        title="Ajouter une compétence"
+        title={editingSkill ? "Modifier la compétence" : "Ajouter une compétence"}
         bandColor="blue"
       >
-        <form onSubmit={handleAddSkill} className="flex flex-col gap-3">
+        <form onSubmit={handleSaveSkill} className="flex flex-col gap-3">
           <div>
             <label className="block text-xs font-bold mb-1">Nom *</label>
             <input
@@ -722,14 +803,14 @@ export function ProfileModule() {
         </form>
       </Modal>
 
-      {/* Add Timeline Modal */}
+      {/* Add / Edit Timeline Modal */}
       <Modal
         open={tlModal}
         onClose={() => setTlModal(false)}
-        title="Ajouter une étape au parcours"
+        title={editingTl ? "Modifier l'étape du parcours" : "Ajouter une étape au parcours"}
         bandColor="pink"
       >
-        <form onSubmit={handleAddTimeline} className="flex flex-col gap-3">
+        <form onSubmit={handleSaveTimeline} className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold mb-1">Type</label>

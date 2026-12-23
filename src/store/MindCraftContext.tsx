@@ -59,6 +59,7 @@ interface MindCraftContextValue {
   updateSkill: (id: string, patch: Partial<Skill>) => void;
   deleteSkill: (id: string) => void;
   addTimelineItem: (item: Omit<TimelineItem, "id">) => void;
+  updateTimelineItem: (id: string, patch: Partial<TimelineItem>) => void;
   deleteTimelineItem: (id: string) => void;
   // Projects
   addProject: (project: Omit<Project, "id">) => void;
@@ -415,6 +416,14 @@ export function MindCraftProvider({ children }: { children: React.ReactNode }) {
         profile: {
           ...s.profile,
           timeline: [{ ...item, id: generateId("tl") }, ...s.profile.timeline],
+        },
+      })),
+    updateTimelineItem: (id, patch) =>
+      setState((s) => ({
+        ...s,
+        profile: {
+          ...s.profile,
+          timeline: s.profile.timeline.map((tl) => (tl.id === id ? { ...tl, ...patch } : tl)),
         },
       })),
     deleteTimelineItem: (id) =>
