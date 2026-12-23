@@ -1,0 +1,309 @@
+"use client";
+
+import React, { useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { useMindCraft } from "@/store/MindCraftContext";
+import { PlannerBox } from "@/components/ui/PlannerBox";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Modal } from "@/components/ui/Modal";
+import { formatDateFr } from "@/lib/utils";
+
+export function LearningModule() {
+  const { state, addCourse, updateCourse, deleteCourse } = useMindCraft();
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const [instructor, setInstructor] = useState("");
+  const [workload, setWorkload] = useState(4);
+  const [currentGrade, setCurrentGrade] = useState(15);
+  const [targetGrade, setTargetGrade] = useState(17);
+  const [nextAssignment, setNextAssignment] = useState("");
+  const [nextDeadline, setNextDeadline] = useState("2027-01-10");
+
+  const avgGrade = state.courses.length
+    ? (
+        state.courses.reduce((acc, c) => acc + c.currentGrade, 0) / state.courses.length
+      ).toFixed(1)
+    : "0.0";
+  const totalWorkload = state.courses.reduce((acc, c) => acc + c.workloadHoursPerWeek, 0);
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    addCourse({
+      name: name.trim(),
+      code: code.trim() || "MOD-101",
+      instructor: instructor.trim() || "Auto-formation",
+      workloadHoursPerWeek: Number(workload) || 4,
+      progress: 25,
+      currentGrade: Number(currentGrade) || 15,
+      targetGrade: Number(targetGrade) || 17,
+      nextAssignment: nextAssignment.trim() || "Évaluation intermédiaire",
+      nextDeadline,
+      color: "#5C7A3C",
+    });
+    setName("");
+    setCode("");
+    setInstructor("");
+    setNextAssignment("");
+    setModalOpen(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span className="mc-tag">Academic & Learning Dashboard · 2026–2027</span>
+          <h1 className="font-display text-xl sm:text-2xl mt-2">LEARNING</h1>
+        </div>
+        <button type="button" onClick={() => setModalOpen(true)} className="mc-btn mc-btn-primary">
+          <Plus className="w-4 h-4" /> Ajouter un cours
+        </button>
+      </div>
+
+      {/* KPI Row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <PlannerBox title="Cours actifs" bandColor="lavender">
+          <div className="font-display text-2xl text-center py-3">{state.courses.length}</div>
+        </PlannerBox>
+        <PlannerBox title="Charge / semaine" bandColor="green">
+          <div className="font-display text-2xl text-center py-3">{totalWorkload}h</div>
+        </PlannerBox>
+        <PlannerBox title="Moyenne actuelle" bandColor="blue">
+          <div className="font-display text-2xl text-center py-3">{avgGrade}/20</div>
+        </PlannerBox>
+        <PlannerBox title="Objectif moyen" bandColor="pink">
+          <div className="font-display text-2xl text-center py-3">
+            {state.courses.length
+              ? (
+                  state.courses.reduce((a, c) => a + c.targetGrade, 0) / state.courses.length
+                ).toFixed(1)
+              : "0.0"}
+            /20
+          </div>
+        </PlannerBox>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Workload by Subject Chart (inspired by img2.jpeg!) */}
+        <PlannerBox title="Workload by subject (heures / semaine)" bandColor="blue">
+          <div className="h-[220px] w-full p-3">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={state.courses.map((c) => ({
+                  name: c.code,
+                  hours: c.workloadHoursPerWeek,
+                  color: c.color,
+                }))}
+                layout="vertical"
+                margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
+              >
+                <CartesianGrid stroke="var(--mc-divider)" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: "var(--mc-muted)" }} />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={65}
+                  tick={{ fontSize: 11, fill: "var(--mc-text)" }}
+                />
+                <Tooltip
+                  formatter={(v: number) => [`${v} h/sem`, "Charge"]}
+                  contentStyle={{
+                    backgroundColor: "var(--mc-card)",
+                    border: "2px solid var(--mc-border)",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                  }}
+                />
+                <Bar dataKey="hours" radius={[0, 6, 6, 0]}>
+                  {state.courses.map((c, idx) => (
+                    <Cell key={idx} fill={c.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </PlannerBox>
+
+        {/* Upcoming Assignments */}
+        <PlannerBox title="Échéances & Devoirs à venir" bandColor="pink">
+          <div className="divide-y divide-[var(--mc-divider)]">
+            {state.courses.map((c) => (
+              <div key={c.id} className="mc-row justify-between">
+                <div className="min-w-0">
+                  <div className="font-bold truncate">{c.nextAssignment}</div>
+                  <div className="text-[11px] text-[var(--mc-muted)]">
+                    {c.code} · {c.name}
+                  </div>
+                </div>
+                <span className="text-xs font-bold shrink-0 px-2 py-0.5 rounded bg-[var(--mc-sidebar)]">
+                  {formatDateFr(c.nextDeadline)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </PlannerBox>
+      </div>
+
+      {/* Course Progress & Grades Table */}
+      <PlannerBox title="Suivi des matières — Progression & Notes" bandColor="green">
+        <div className="divide-y divide-[var(--mc-divider)]">
+          {state.courses.map((c) => (
+            <div
+              key={c.id}
+              className="p-3.5 flex flex-col md:flex-row md:items-center gap-3 hover:bg-[var(--mc-card-hover)]"
+            >
+              <div className="min-w-0 md:w-[260px]">
+                <div className="font-bold text-sm truncate">
+                  {c.code} · {c.name}
+                </div>
+                <div className="text-[11px] text-[var(--mc-muted)]">
+                  {c.instructor} · {c.workloadHoursPerWeek}h/sem
+                </div>
+              </div>
+
+              <div className="flex-1 flex items-center gap-3">
+                <ProgressBar value={c.progress} color={c.color} />
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={c.progress}
+                  onChange={(e) => updateCourse(c.id, { progress: Number(e.target.value) })}
+                  aria-label={`Progression ${c.name}`}
+                  className="w-24 accent-[var(--mc-accent)]"
+                />
+                <span className="text-xs font-bold w-9 text-right">{c.progress}%</span>
+              </div>
+
+              <div className="flex items-center gap-3 justify-between md:justify-end">
+                <div className="text-xs">
+                  Note : <strong>{c.currentGrade}/20</strong>{" "}
+                  <span className="text-[var(--mc-muted)]">(obj. {c.targetGrade})</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteCourse(c.id)}
+                  aria-label={`Supprimer ${c.name}`}
+                  className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4 text-[#B5645F]" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </PlannerBox>
+
+      {/* Add Course Modal */}
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Nouvelle matière / formation"
+        bandColor="blue"
+      >
+        <form onSubmit={handleAdd} className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold mb-1">Nom du cours *</label>
+              <input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="mc-input w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Code</label>
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="mc-input w-full"
+                placeholder="INF-505"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-bold mb-1">Charge (h/sem)</label>
+              <input
+                type="number"
+                min={1}
+                max={30}
+                value={workload}
+                onChange={(e) => setWorkload(Number(e.target.value))}
+                className="mc-input w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Note actuelle /20</label>
+              <input
+                type="number"
+                step="0.5"
+                min={0}
+                max={20}
+                value={currentGrade}
+                onChange={(e) => setCurrentGrade(Number(e.target.value))}
+                className="mc-input w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Objectif /20</label>
+              <input
+                type="number"
+                step="0.5"
+                min={0}
+                max={20}
+                value={targetGrade}
+                onChange={(e) => setTargetGrade(Number(e.target.value))}
+                className="mc-input w-full"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold mb-1">Prochain rendu / examen</label>
+              <input
+                value={nextAssignment}
+                onChange={(e) => setNextAssignment(e.target.value)}
+                className="mc-input w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Date limite</label>
+              <input
+                type="date"
+                value={nextDeadline}
+                onChange={(e) => setNextDeadline(e.target.value)}
+                className="mc-input w-full"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="mc-btn mc-btn-secondary"
+            >
+              Annuler
+            </button>
+            <button type="submit" className="mc-btn mc-btn-primary">
+              Ajouter
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

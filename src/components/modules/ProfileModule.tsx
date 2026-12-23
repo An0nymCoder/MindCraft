@@ -1,0 +1,511 @@
+"use client";
+
+import React, { useState } from "react";
+import { Award, Briefcase, Edit3, GraduationCap, Plus, Save, Trash2 } from "lucide-react";
+import { useMindCraft } from "@/store/MindCraftContext";
+import { PlannerBox } from "@/components/ui/PlannerBox";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Modal } from "@/components/ui/Modal";
+import { TODAY_ISO } from "@/lib/utils";
+import type { TimelineItem } from "@/types/mindcraft";
+
+const SKILL_CATEGORIES = [
+  "Informatique",
+  "Développement logiciel",
+  "Intelligence artificielle",
+  "Data",
+  "Cybersécurité",
+  "Communication",
+  "Gestion de projets",
+  "Compétences personnelles",
+];
+
+export function ProfileModule() {
+  const { state, updateProfile, addSkill, updateSkill, deleteSkill, addTimelineItem, deleteTimelineItem } =
+    useMindCraft();
+  const { profile } = state;
+
+  const [editingBio, setEditingBio] = useState(false);
+  const [firstName, setFirstName] = useState(profile.firstName);
+  const [lastName, setLastName] = useState(profile.lastName);
+  const [location, setLocation] = useState(profile.location);
+  const [tagline, setTagline] = useState(profile.tagline);
+  const [bio, setBio] = useState(profile.bio);
+  const [vision, setVision] = useState(profile.vision);
+
+  const [skillModal, setSkillModal] = useState(false);
+  const [skName, setSkName] = useState("");
+  const [skCat, setSkCat] = useState(SKILL_CATEGORIES[1]);
+  const [skLevel, setSkLevel] = useState(70);
+  const [skTarget, setSkTarget] = useState(90);
+  const [skDesc, setSkDesc] = useState("");
+
+  const [tlModal, setTlModal] = useState(false);
+  const [tlType, setTlType] = useState<TimelineItem["type"]>("academic");
+  const [tlTitle, setTlTitle] = useState("");
+  const [tlOrg, setTlOrg] = useState("");
+  const [tlPeriod, setTlPeriod] = useState("2026");
+  const [tlDesc, setTlDesc] = useState("");
+
+  const saveProfile = () => {
+    updateProfile({ firstName, lastName, location, tagline, bio, vision });
+    setEditingBio(false);
+  };
+
+  const handleAddSkill = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!skName.trim()) return;
+    addSkill({
+      name: skName.trim(),
+      category: skCat,
+      level: skLevel,
+      target: skTarget,
+      description: skDesc.trim(),
+      acquiredDate: TODAY_ISO,
+    });
+    setSkName("");
+    setSkDesc("");
+    setSkillModal(false);
+  };
+
+  const handleAddTimeline = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tlTitle.trim()) return;
+    addTimelineItem({
+      type: tlType,
+      title: tlTitle.trim(),
+      organization: tlOrg.trim(),
+      period: tlPeriod.trim(),
+      description: tlDesc.trim(),
+    });
+    setTlTitle("");
+    setTlOrg("");
+    setTlDesc("");
+    setTlModal(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span className="mc-tag">Identité, Compétences & Vision Board</span>
+          <h1 className="font-display text-xl sm:text-2xl mt-2">MY PROFILE</h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => (editingBio ? saveProfile() : setEditingBio(true))}
+          className="mc-btn mc-btn-primary"
+        >
+          {editingBio ? (
+            <>
+              <Save className="w-4 h-4" /> Enregistrer le profil
+            </>
+          ) : (
+            <>
+              <Edit3 className="w-4 h-4" /> Modifier mon profil
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* IDENTITY + VISION */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-4">
+        <PlannerBox title="Identité personnelle" bandColor="green">
+          <div className="p-4 flex flex-col gap-3">
+            <div className="flex items-center gap-3.5">
+              <div className="w-16 h-16 rounded-xl bg-[var(--mc-accent)] text-[var(--mc-accent-fg)] font-display text-xl flex items-center justify-center border-2 border-[var(--mc-border)] shrink-0">
+                {((profile.firstName?.[0] || "") + (profile.lastName?.[0] || "")).toUpperCase() ||
+                  "MC"}
+              </div>
+              <div className="min-w-0 flex-1">
+                {editingBio ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      className="mc-input py-1 text-xs"
+                      placeholder="Prénom"
+                    />
+                    <input
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      className="mc-input py-1 text-xs"
+                      placeholder="Nom"
+                    />
+                  </div>
+                ) : (
+                  <h2 className="font-display text-lg truncate">
+                    {profile.firstName} {profile.lastName}
+                  </h2>
+                )}
+                <div className="text-xs text-[var(--mc-muted)] mt-0.5">
+                  {editingBio ? (
+                    <input
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      className="mc-input py-1 text-xs w-full mt-1"
+                      placeholder="Localisation"
+                    />
+                  ) : (
+                    `${profile.location} · ${profile.email}`
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs font-bold mb-1">Devise personnelle</div>
+              {editingBio ? (
+                <input
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                  className="mc-input w-full text-xs"
+                />
+              ) : (
+                <span className="mc-tag">{profile.tagline}</span>
+              )}
+            </div>
+
+            <div>
+              <div className="text-xs font-bold mb-1">Présentation</div>
+              {editingBio ? (
+                <textarea
+                  rows={3}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  className="mc-input w-full text-xs"
+                />
+              ) : (
+                <p className="text-xs leading-relaxed text-[var(--mc-muted)]">{profile.bio}</p>
+              )}
+            </div>
+          </div>
+        </PlannerBox>
+
+        {/* VISION BOARD */}
+        <PlannerBox title="Vision Board Personnel" bandColor="lavender">
+          <div className="p-4 flex flex-col gap-3">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider mb-1">
+                Ma vision de vie
+              </div>
+              {editingBio ? (
+                <textarea
+                  rows={3}
+                  value={vision}
+                  onChange={(e) => setVision(e.target.value)}
+                  className="mc-input w-full text-xs"
+                />
+              ) : (
+                <p className="text-xs leading-relaxed p-2.5 rounded-lg bg-[var(--mc-bg)] border border-[var(--mc-border)]">
+                  {profile.vision}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div className="text-xs font-bold mb-1.5">Mes valeurs</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {profile.values.map((v) => (
+                    <span
+                      key={v}
+                      className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--mc-band-green)] text-[var(--mc-band-green-fg)] font-bold"
+                    >
+                      {v}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-bold mb-1.5">Mes forces</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {profile.strengths.map((s) => (
+                    <span
+                      key={s}
+                      className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--mc-band-blue)] text-[var(--mc-band-blue-fg)] font-bold"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs font-bold mb-1">Ambitions clés</div>
+              <ul className="list-disc pl-5 text-xs space-y-1 text-[var(--mc-muted)]">
+                {profile.ambitions.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </PlannerBox>
+      </div>
+
+      {/* SKILLS MATRIX */}
+      <PlannerBox
+        title={`Compétences (${profile.skills.length})`}
+        bandColor="blue"
+        bandRight={
+          <button
+            type="button"
+            onClick={() => setSkillModal(true)}
+            className="text-[11px] font-bold underline cursor-pointer flex items-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" /> Ajouter
+          </button>
+        }
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-0">
+          {profile.skills.map((sk) => (
+            <div
+              key={sk.id}
+              className="p-3.5 border-b border-[var(--mc-divider)] md:odd:border-r flex flex-col gap-2"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="font-bold text-sm">{sk.name}</div>
+                  <div className="text-[11px] text-[var(--mc-muted)]">{sk.category}</div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold">
+                    {sk.level}% <span className="text-[var(--mc-muted)]">/ {sk.target}%</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => deleteSkill(sk.id)}
+                    aria-label={`Supprimer ${sk.name}`}
+                    className="p-1 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <ProgressBar value={sk.level} />
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={sk.level}
+                  onChange={(e) => updateSkill(sk.id, { level: Number(e.target.value) })}
+                  aria-label={`Niveau ${sk.name}`}
+                  className="w-20 accent-[var(--mc-accent)]"
+                />
+              </div>
+              {sk.description && (
+                <p className="text-[11px] text-[var(--mc-muted)]">{sk.description}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      </PlannerBox>
+
+      {/* TIMELINE */}
+      <PlannerBox
+        title="Parcours académique, professionnel & certifications"
+        bandColor="pink"
+        bandRight={
+          <button
+            type="button"
+            onClick={() => setTlModal(true)}
+            className="text-[11px] font-bold underline cursor-pointer flex items-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" /> Ajouter
+          </button>
+        }
+      >
+        <div className="divide-y divide-[var(--mc-divider)]">
+          {profile.timeline.map((item) => {
+            const Icon =
+              item.type === "academic"
+                ? GraduationCap
+                : item.type === "professional"
+                ? Briefcase
+                : Award;
+            return (
+              <div key={item.id} className="p-3.5 flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-[var(--mc-sidebar)] border border-[var(--mc-border)] shrink-0">
+                  <Icon className="w-4 h-4 text-[var(--mc-accent)]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-sm">{item.title}</span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-[var(--mc-sidebar)]">
+                      {item.period}
+                    </span>
+                  </div>
+                  <div className="text-xs font-bold text-[var(--mc-muted)] mt-0.5">
+                    {item.organization}
+                  </div>
+                  {item.description && (
+                    <p className="text-xs text-[var(--mc-muted)] mt-1">{item.description}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteTimelineItem(item.id)}
+                  aria-label="Supprimer cette étape"
+                  className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </PlannerBox>
+
+      {/* Add Skill Modal */}
+      <Modal
+        open={skillModal}
+        onClose={() => setSkillModal(false)}
+        title="Ajouter une compétence"
+        bandColor="blue"
+      >
+        <form onSubmit={handleAddSkill} className="flex flex-col gap-3">
+          <div>
+            <label className="block text-xs font-bold mb-1">Nom *</label>
+            <input
+              required
+              value={skName}
+              onChange={(e) => setSkName(e.target.value)}
+              className="mc-input w-full"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold mb-1">Catégorie</label>
+            <select
+              value={skCat}
+              onChange={(e) => setSkCat(e.target.value)}
+              className="mc-input w-full"
+            >
+              {SKILL_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold mb-1">Niveau actuel (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={skLevel}
+                onChange={(e) => setSkLevel(Number(e.target.value))}
+                className="mc-input w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Objectif (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={skTarget}
+                onChange={(e) => setSkTarget(Number(e.target.value))}
+                className="mc-input w-full"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-bold mb-1">Description</label>
+            <input
+              value={skDesc}
+              onChange={(e) => setSkDesc(e.target.value)}
+              className="mc-input w-full"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setSkillModal(false)}
+              className="mc-btn mc-btn-secondary"
+            >
+              Annuler
+            </button>
+            <button type="submit" className="mc-btn mc-btn-primary">
+              Ajouter
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Add Timeline Modal */}
+      <Modal
+        open={tlModal}
+        onClose={() => setTlModal(false)}
+        title="Ajouter une étape au parcours"
+        bandColor="pink"
+      >
+        <form onSubmit={handleAddTimeline} className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold mb-1">Type</label>
+              <select
+                value={tlType}
+                onChange={(e) => setTlType(e.target.value as TimelineItem["type"])}
+                className="mc-input w-full"
+              >
+                <option value="academic">Académique</option>
+                <option value="professional">Professionnel</option>
+                <option value="certification">Certification</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Période</label>
+              <input
+                value={tlPeriod}
+                onChange={(e) => setTlPeriod(e.target.value)}
+                className="mc-input w-full"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-bold mb-1">Intitulé *</label>
+            <input
+              required
+              value={tlTitle}
+              onChange={(e) => setTlTitle(e.target.value)}
+              className="mc-input w-full"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold mb-1">Établissement / Entreprise</label>
+            <input
+              value={tlOrg}
+              onChange={(e) => setTlOrg(e.target.value)}
+              className="mc-input w-full"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold mb-1">Description</label>
+            <textarea
+              rows={2}
+              value={tlDesc}
+              onChange={(e) => setTlDesc(e.target.value)}
+              className="mc-input w-full"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setTlModal(false)}
+              className="mc-btn mc-btn-secondary"
+            >
+              Annuler
+            </button>
+            <button type="submit" className="mc-btn mc-btn-primary">
+              Ajouter
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

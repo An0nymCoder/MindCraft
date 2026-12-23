@@ -1,0 +1,289 @@
+@import "tailwindcss";
+
+:root {
+  --mc-bg: #F4F1E3;
+  --mc-sidebar: #E8EBD6;
+  --mc-card: #FBF9EE;
+  --mc-card-hover: #F5F2E4;
+  --mc-border: #C9CDB0;
+  --mc-divider: #DCDFC6;
+  --mc-text: #2E3A24;
+  --mc-muted: #55604A;
+  --mc-strike: #7A8470;
+
+  --mc-accent: #5C7A3C;
+  --mc-accent-fg: #FFFFFF;
+  --mc-band-green: #5C7A3C;
+  --mc-band-green-fg: #FFFFFF;
+  --mc-band-pink: #E3B1AE;
+  --mc-band-pink-fg: #2E3A24;
+  --mc-band-blue: #B3CBE2;
+  --mc-band-blue-fg: #2E3A24;
+  --mc-band-lavender: #C8BEE0;
+  --mc-band-lavender-fg: #2E3A24;
+  --mc-tag-yellow: #F7D94C;
+  --mc-xp: #C98A2E;
+  --mc-chart-stroke: #B5645F;
+  --mc-chart-fill: #E3B1AE;
+}
+
+[data-theme="dark"] {
+  --mc-bg: #151913;
+  --mc-sidebar: #1B2118;
+  --mc-card: #21281E;
+  --mc-card-hover: #283124;
+  --mc-border: #394533;
+  --mc-divider: #2E3829;
+  --mc-text: #ECEEE4;
+  --mc-muted: #A3B09A;
+  --mc-strike: #73806B;
+
+  --mc-accent: #7BA154;
+  --mc-accent-fg: #121710;
+  --mc-band-green: #4C6930;
+  --mc-band-green-fg: #F5F7F0;
+  --mc-band-pink: #8F5653;
+  --mc-band-pink-fg: #FFF5F4;
+  --mc-band-blue: #4B6B8A;
+  --mc-band-blue-fg: #F2F7FC;
+  --mc-band-lavender: #6A5D8A;
+  --mc-band-lavender-fg: #F6F3FC;
+  --mc-tag-yellow: #E5C33B;
+  --mc-xp: #E0A243;
+  --mc-chart-stroke: #E39B96;
+  --mc-chart-fill: #8F5653;
+}
+
+[data-accent="terracotta"] {
+  --mc-accent: #B5645F;
+  --mc-band-green: #B5645F;
+}
+
+[data-accent="slate"] {
+  --mc-accent: #4E7294;
+  --mc-band-green: #4E7294;
+}
+
+[data-accent="lavender"] {
+  --mc-accent: #6E5D96;
+  --mc-band-green: #6E5D96;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--mc-bg);
+  color: var(--mc-text);
+  font-family: var(--font-courier-prime), "Courier Prime", ui-monospace, SFMono-Regular, monospace;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-michroma), "Michroma", sans-serif;
+}
+
+.font-mono-body {
+  font-family: var(--font-courier-prime), "Courier Prime", ui-monospace, monospace;
+}
+
+/* Signature MINDCRAFT Planner Card */
+.mc-box {
+  background-color: var(--mc-card);
+  border: 2px solid var(--mc-border);
+  box-shadow: 3px 3px 0 var(--mc-border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.mc-box-interactive:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--mc-border);
+}
+
+.mc-band {
+  padding: 7px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mc-band-green {
+  background-color: var(--mc-band-green);
+  color: var(--mc-band-green-fg);
+}
+
+.mc-band-pink {
+  background-color: var(--mc-band-pink);
+  color: var(--mc-band-pink-fg);
+}
+
+.mc-band-blue {
+  background-color: var(--mc-band-blue);
+  color: var(--mc-band-blue-fg);
+}
+
+.mc-band-lavender {
+  background-color: var(--mc-band-lavender);
+  color: var(--mc-band-lavender-fg);
+}
+
+.mc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--mc-tag-yellow);
+  color: #2E3A24;
+  border: 2px solid #2E3A24;
+  border-radius: 8px;
+  padding: 2px 10px;
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.mc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--mc-divider);
+  font-size: 13px;
+}
+
+.mc-input {
+  background-color: var(--mc-bg);
+  color: var(--mc-text);
+  border: 2px solid var(--mc-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+
+.mc-input:focus {
+  border-color: var(--mc-accent);
+}
+
+.mc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 2px solid var(--mc-border);
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: transform 100ms ease, background-color 140ms ease, opacity 140ms ease;
+  min-height: 38px;
+}
+
+.mc-btn:active {
+  transform: translate(1px, 1px);
+}
+
+.mc-btn-primary {
+  background-color: var(--mc-accent);
+  color: var(--mc-accent-fg);
+  border-color: var(--mc-accent);
+  box-shadow: 2px 2px 0 var(--mc-border);
+}
+
+.mc-btn-secondary {
+  background-color: var(--mc-sidebar);
+  color: var(--mc-text);
+}
+
+.mc-btn-danger {
+  background-color: #F0A59B;
+  color: #2E3A24;
+  border-color: #B5645F;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--mc-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--mc-border);
+  border-radius: 999px;
+}
+
+/* Safe area for mobile bottom nav */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Startup & Auth animations */
+@keyframes mcFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mcFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes mcScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mcBarGrow {
+  from {
+    width: 0%;
+  }
+}
+
+.animate-mc-fade-up {
+  animation: mcFadeUp 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mc-scale-in {
+  animation: mcScaleIn 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mc-float {
+  animation: mcFloat 4.2s ease-in-out infinite;
+}
+
+.animate-mc-bar {
+  animation: mcBarGrow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
