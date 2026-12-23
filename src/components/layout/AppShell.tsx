@@ -52,13 +52,6 @@ const WORKBOOK_TABS: { id: ModuleId; label: string }[] = [
   { id: "analytics", label: "Analytics" },
 ];
 
-const MOBILE_BOTTOM_TABS: { id: ModuleId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "dashboard", label: "Accueil", icon: LayoutGrid },
-  { id: "tasks", label: "Tâches", icon: Check },
-  { id: "schedule", label: "Agenda", icon: Calendar },
-  { id: "routine", label: "Routine", icon: RefreshCw },
-];
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, state, activeModule, setActiveModule, setSearchOpen, updateSettings, xpInfo, logout } =
     useMindCraft();
@@ -382,7 +375,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col min-h-screen pt-[66px] lg:pt-0 lg:ml-[224px]">
         <main
           id="main-content"
-          className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-7 lg:py-6 pb-24 lg:pb-6"
+          className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-7 lg:py-6 pb-8 lg:pb-6"
         >
           {children}
         </main>
@@ -412,43 +405,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
         </footer>
       </div>
-
-      {/* MOBILE BOTTOM NAVIGATION BAR */}
-      <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--mc-sidebar)] border-t-2 border-[var(--mc-border)] px-2 pt-1.5 pb-safe"
-        aria-label="Navigation rapide mobile"
-      >
-        <div className="grid grid-cols-5 gap-1">
-          {MOBILE_BOTTOM_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeModule === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveModule(tab.id)}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[48px] rounded-lg text-[11px] cursor-pointer",
-                  active
-                    ? "bg-[var(--mc-accent)] text-[var(--mc-accent-fg)] font-bold"
-                    : "text-[var(--mc-text)]"
-                )}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="truncate">{tab.label}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[48px] rounded-lg text-[11px] text-[var(--mc-text)] cursor-pointer"
-          >
-            <Menu className="w-4 h-4" />
-            <span>Plus</span>
-          </button>
-        </div>
-      </nav>
 
       <GlobalSearchModal />
     </div>
