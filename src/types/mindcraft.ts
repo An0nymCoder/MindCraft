@@ -172,10 +172,10 @@ export interface Course {
   instructor: string;
   workloadHoursPerWeek: number;
   progress: number; // 0-100
-  currentGrade: number; // /20 or /100
-  targetGrade: number;
-  nextDeadline: string;
-  nextAssignment: string;
+  currentGrade?: number | null;
+  targetGrade?: number | null;
+  nextDeadline?: string;
+  nextAssignment?: string;
   color: string;
 }
 

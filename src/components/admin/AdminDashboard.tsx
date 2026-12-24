@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BarChart3,
   CheckCircle2,
+  Edit3,
   Plus,
   RefreshCw,
   Search,
@@ -67,6 +68,10 @@ export function AdminDashboard() {
   const [newRole, setNewRole] = useState<UserRole>("user");
   const [createError, setCreateError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<UserWithStats | null>(null);
+  const [editingUser, setEditingUser] = useState<UserWithStats | null>(null);
+  const [editUserName, setEditUserName] = useState("");
+  const [editUserRole, setEditUserRole] = useState<UserRole>("user");
+  const [editUserStatus, setEditUserStatus] = useState<UserStatus>("active");
 
   const adminHeaders = (pass?: string): HeadersInit => {
     const key = pass ?? (passcodeUnlocked ? passcodeInput.trim() : "");
@@ -273,7 +278,7 @@ export function AdminDashboard() {
 
   const handleUpdateUser = async (
     userId: string,
-    patch: Partial<{ role: UserRole; status: UserStatus }>
+    patch: Partial<{ role: UserRole; status: UserStatus; firstName: string; lastName: string }>
   ) => {
     if (storageMode === "cloud") {
       await fetch(`/api/admin/users/${userId}`, {
@@ -643,6 +648,21 @@ export function AdminDashboard() {
 
                               <button
                                 type="button"
+                                onClick={() => {
+                                  setEditingUser(u);
+                                  setEditUserName(`${u.firstName} ${u.lastName}`.trim());
+                                  setEditUserRole(u.role);
+                                  setEditUserStatus(u.status);
+                                }}
+                                aria-label={`Modifier ${u.email}`}
+                                title="Modifier l'utilisateur"
+                                className="p-1.5 rounded-lg border border-[var(--mc-border)] hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                              >
+                                <Edit3 className="w-4 h-4 text-[var(--mc-muted)]" />
+                              </button>
+
+                              <button
+                                type="button"
                                 onClick={() => setConfirmDelete(u)}
                                 aria-label={`Supprimer ${u.email}`}
                                 className="p-1.5 rounded-lg border border-[#B5645F]/40 hover:bg-[#F0A59B]/40 cursor-pointer"
@@ -844,6 +864,77 @@ export function AdminDashboard() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* Edit User Modal */}
+      <Modal
+        open={!!editingUser}
+        onClose={() => setEditingUser(null)}
+        title="Modifier l'utilisateur"
+        bandColor="blue"
+      >
+        {editingUser && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const parts = editUserName.trim().split(/\s+/);
+              await handleUpdateUser(editingUser.id, {
+                firstName: parts[0] || editingUser.firstName,
+                lastName: parts.slice(1).join(" "),
+                role: editUserRole,
+                status: editUserStatus,
+              });
+              setEditingUser(null);
+            }}
+            className="flex flex-col gap-3"
+          >
+            <div>
+              <label className="block text-xs font-bold mb-1">Nom complet</label>
+              <input
+                required
+                value={editUserName}
+                onChange={(e) => setEditUserName(e.target.value)}
+                className="mc-input w-full"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Rôle</label>
+                <select
+                  value={editUserRole}
+                  onChange={(e) => setEditUserRole(e.target.value as UserRole)}
+                  className="mc-input w-full"
+                >
+                  <option value="user">Utilisateur</option>
+                  <option value="admin">Administrateur</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Statut</label>
+                <select
+                  value={editUserStatus}
+                  onChange={(e) => setEditUserStatus(e.target.value as UserStatus)}
+                  className="mc-input w-full"
+                >
+                  <option value="active">Actif</option>
+                  <option value="suspended">Suspendu</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="mc-btn mc-btn-secondary"
+              >
+                Annuler
+              </button>
+              <button type="submit" className="mc-btn mc-btn-primary">
+                Enregistrer
+              </button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       {/* Delete User Confirmation Modal */}

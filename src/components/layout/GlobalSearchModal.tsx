@@ -70,7 +70,10 @@ export function GlobalSearchModal() {
         items.push({
           id: c.id,
           title: `${c.code} · ${c.name}`,
-          subtitle: `Learning · ${c.currentGrade}/20`,
+          subtitle:
+            c.currentGrade != null
+              ? `Learning · ${c.currentGrade}/20`
+              : `Learning · ${c.progress}%`,
           module: "learning",
           icon: GraduationCap,
         });

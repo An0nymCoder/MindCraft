@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { LayoutGrid, List, Plus, Trash2 } from "lucide-react";
+import { Edit3, LayoutGrid, List, Plus, Trash2 } from "lucide-react";
 import { useMindCraft } from "@/store/MindCraftContext";
 import { PlannerBox } from "@/components/ui/PlannerBox";
 import { PriorityBadge } from "@/components/ui/PriorityBadge";
@@ -205,13 +205,28 @@ export function ProjectsModule() {
                       Échéance : <strong>{formatDateFr(proj.dueDate)}</strong> · {linkedTasks.length}{" "}
                       tâche(s)
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProject(proj)}
-                      className="mc-btn mc-btn-secondary py-1 px-2.5 text-xs min-h-[32px]"
-                    >
-                      Ouvrir la fiche
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProject(proj)}
+                        aria-label={`Modifier ${proj.name}`}
+                        className="mc-btn mc-btn-secondary py-1 px-2.5 text-xs min-h-[32px]"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> Modifier
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Supprimer le projet « ${proj.name} » ?`)) {
+                            deleteProject(proj.id);
+                          }
+                        }}
+                        aria-label={`Supprimer ${proj.name}`}
+                        className="p-1.5 rounded-lg hover:bg-[#F0A59B]/40 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4 text-[#B5645F]" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </PlannerBox>
@@ -253,13 +268,28 @@ export function ProjectsModule() {
                       </td>
                       <td className="p-2.5">{formatDateFr(proj.dueDate)}</td>
                       <td className="p-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedProject(proj)}
-                          className="underline font-bold cursor-pointer"
-                        >
-                          Détails
-                        </button>
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedProject(proj)}
+                            aria-label={`Modifier ${proj.name}`}
+                            className="p-1.5 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5 text-[var(--mc-muted)]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(`Supprimer le projet « ${proj.name} » ?`)) {
+                                deleteProject(proj.id);
+                              }
+                            }}
+                            aria-label={`Supprimer ${proj.name}`}
+                            className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

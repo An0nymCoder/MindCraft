@@ -369,6 +369,22 @@ export function ScheduleModule() {
                     </span>
                     <span className="font-bold flex-1 min-w-[140px]">{ev.title}</span>
                     <PriorityBadge priority={ev.priority} />
+                    <button
+                      type="button"
+                      onClick={() => openEditEvent(ev)}
+                      aria-label="Modifier événement"
+                      className="p-1.5 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                    >
+                      <Edit3 className="w-4 h-4 text-[var(--mc-muted)]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteEvent(ev.id)}
+                      aria-label="Supprimer événement"
+                      className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4 text-[#B5645F]" />
+                    </button>
                   </div>
                 );
               })}

@@ -125,6 +125,20 @@ export function ProfileModule() {
     updateProfile({ [field]: current.filter((x) => x !== item) });
   };
 
+  const editProfileListItem = (
+    field: "values" | "strengths" | "weaknesses" | "improvements" | "ambitions",
+    oldItem: string
+  ) => {
+    const next = window.prompt("Modifier l'élément :", oldItem);
+    if (next == null) return;
+    const trimmed = next.trim();
+    if (!trimmed || trimmed === oldItem) return;
+    const current = profile[field] ?? [];
+    updateProfile({
+      [field]: current.map((x) => (x === oldItem ? trimmed : x)),
+    });
+  };
+
   const saveProfile = () => {
     updateProfile({ firstName, lastName, location, tagline, bio, vision });
     setEditingBio(false);
@@ -315,14 +329,24 @@ export function ProfileModule() {
                       >
                         {v}
                         {editingBio && (
-                          <button
-                            type="button"
-                            onClick={() => removeProfileListItem("values", v)}
-                            aria-label={`Supprimer ${v}`}
-                            className="hover:opacity-75 cursor-pointer"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => editProfileListItem("values", v)}
+                              aria-label={`Modifier ${v}`}
+                              className="hover:opacity-75 cursor-pointer"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeProfileListItem("values", v)}
+                              aria-label={`Supprimer ${v}`}
+                              className="hover:opacity-75 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </>
                         )}
                       </span>
                     ))
@@ -367,14 +391,24 @@ export function ProfileModule() {
                       >
                         {s}
                         {editingBio && (
-                          <button
-                            type="button"
-                            onClick={() => removeProfileListItem("strengths", s)}
-                            aria-label={`Supprimer ${s}`}
-                            className="hover:opacity-75 cursor-pointer"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => editProfileListItem("strengths", s)}
+                              aria-label={`Modifier ${s}`}
+                              className="hover:opacity-75 cursor-pointer"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeProfileListItem("strengths", s)}
+                              aria-label={`Supprimer ${s}`}
+                              className="hover:opacity-75 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </>
                         )}
                       </span>
                     ))
@@ -420,14 +454,24 @@ export function ProfileModule() {
                       >
                         {w}
                         {editingBio && (
-                          <button
-                            type="button"
-                            onClick={() => removeProfileListItem("weaknesses", w)}
-                            aria-label={`Supprimer ${w}`}
-                            className="hover:opacity-75 cursor-pointer"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => editProfileListItem("weaknesses", w)}
+                              aria-label={`Modifier ${w}`}
+                              className="hover:opacity-75 cursor-pointer"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeProfileListItem("weaknesses", w)}
+                              aria-label={`Supprimer ${w}`}
+                              className="hover:opacity-75 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </>
                         )}
                       </span>
                     ))
@@ -473,14 +517,24 @@ export function ProfileModule() {
                       >
                         {imp}
                         {editingBio && (
-                          <button
-                            type="button"
-                            onClick={() => removeProfileListItem("improvements", imp)}
-                            aria-label={`Supprimer ${imp}`}
-                            className="hover:opacity-75 cursor-pointer"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => editProfileListItem("improvements", imp)}
+                              aria-label={`Modifier ${imp}`}
+                              className="hover:opacity-75 cursor-pointer"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeProfileListItem("improvements", imp)}
+                              aria-label={`Supprimer ${imp}`}
+                              className="hover:opacity-75 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </>
                         )}
                       </span>
                     ))
@@ -529,14 +583,24 @@ export function ProfileModule() {
                     >
                       <span>✦ {a}</span>
                       {editingBio && (
-                        <button
-                          type="button"
-                          onClick={() => removeProfileListItem("ambitions", a)}
-                          aria-label={`Supprimer ${a}`}
-                          className="p-0.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer shrink-0"
-                        >
-                          <X className="w-3.5 h-3.5 text-[#B5645F]" />
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => editProfileListItem("ambitions", a)}
+                            aria-label={`Modifier ${a}`}
+                            className="p-0.5 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5 text-[var(--mc-muted)]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeProfileListItem("ambitions", a)}
+                            aria-label={`Supprimer ${a}`}
+                            className="p-0.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5 text-[#B5645F]" />
+                          </button>
+                        </div>
                       )}
                     </li>
                   ))}

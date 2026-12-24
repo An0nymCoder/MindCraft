@@ -22,7 +22,12 @@ export async function PATCH(
 
   try {
     const { id } = await context.params;
-    const body = (await req.json()) as { role?: UserRole; status?: UserStatus };
+    const body = (await req.json()) as {
+      role?: UserRole;
+      status?: UserStatus;
+      firstName?: string;
+      lastName?: string;
+    };
 
     await ensureSchema();
     const pool = getPool();
@@ -32,6 +37,13 @@ export async function PATCH(
     }
     if (body.status === "active" || body.status === "suspended") {
       await pool.query("UPDATE users SET status = $1 WHERE id = $2", [body.status, id]);
+    }
+    if (typeof body.firstName === "string" && body.firstName.trim()) {
+      await pool.query("UPDATE users SET first_name = $1, last_name = $2 WHERE id = $3", [
+        body.firstName.trim(),
+        (body.lastName || "").trim(),
+        id,
+      ]);
     }
 
     return NextResponse.json({ ok: true });
