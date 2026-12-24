@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Edit3, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, Edit3, GraduationCap, Plus, Trash2, X } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -28,8 +28,13 @@ export function LearningModule() {
   const [code, setCode] = useState("");
   const [instructor, setInstructor] = useState("");
   const [workload, setWorkload] = useState<string>("");
+
+  // Toggleable optional sections: Grade & Exam
+  const [hasGrade, setHasGrade] = useState(false);
   const [currentGrade, setCurrentGrade] = useState<string>("");
   const [targetGrade, setTargetGrade] = useState<string>("");
+
+  const [hasExam, setHasExam] = useState(false);
   const [nextAssignment, setNextAssignment] = useState("");
   const [nextDeadline, setNextDeadline] = useState("");
 
@@ -39,23 +44,32 @@ export function LearningModule() {
     setCode("");
     setInstructor("");
     setWorkload("");
+    setHasGrade(false);
     setCurrentGrade("");
     setTargetGrade("");
+    setHasExam(false);
     setNextAssignment("");
     setNextDeadline("");
     setModalOpen(true);
   };
 
-  const openEditCourse = (c: Course) => {
+  const openEditCourse = (c: Course, focus?: "grade" | "exam") => {
     setEditingCourse(c);
     setName(c.name);
     setCode(c.code);
     setInstructor(c.instructor);
     setWorkload(c.workloadHoursPerWeek ? String(c.workloadHoursPerWeek) : "");
+
+    const existingGrade = c.currentGrade != null || c.targetGrade != null;
+    setHasGrade(focus === "grade" ? true : existingGrade);
     setCurrentGrade(c.currentGrade != null ? String(c.currentGrade) : "");
     setTargetGrade(c.targetGrade != null ? String(c.targetGrade) : "");
+
+    const existingExam = Boolean(c.nextAssignment?.trim() || c.nextDeadline?.trim());
+    setHasExam(focus === "exam" ? true : existingExam);
     setNextAssignment(c.nextAssignment || "");
     setNextDeadline(c.nextDeadline || "");
+
     setModalOpen(true);
   };
 
@@ -94,11 +108,11 @@ export function LearningModule() {
     if (!name.trim()) return;
 
     const parsedCurrent =
-      currentGrade.trim() !== "" && !Number.isNaN(Number(currentGrade))
+      hasGrade && currentGrade.trim() !== "" && !Number.isNaN(Number(currentGrade))
         ? Number(currentGrade)
         : null;
     const parsedTarget =
-      targetGrade.trim() !== "" && !Number.isNaN(Number(targetGrade))
+      hasGrade && targetGrade.trim() !== "" && !Number.isNaN(Number(targetGrade))
         ? Number(targetGrade)
         : null;
     const parsedWorkload =
@@ -111,8 +125,8 @@ export function LearningModule() {
       workloadHoursPerWeek: parsedWorkload,
       currentGrade: parsedCurrent,
       targetGrade: parsedTarget,
-      nextAssignment: nextAssignment.trim(),
-      nextDeadline: nextDeadline.trim(),
+      nextAssignment: hasExam ? nextAssignment.trim() : "",
+      nextDeadline: hasExam ? nextDeadline.trim() : "",
     };
 
     if (editingCourse) {
@@ -229,12 +243,12 @@ export function LearningModule() {
           )}
         </PlannerBox>
 
-        {/* Upcoming Assignments (only courses that actually have an exam/deadline) */}
+        {/* Upcoming Assignments (only courses with an exam/deadline + Edit & Remove exam) */}
         <PlannerBox title="Échéances & Examens à venir" bandColor="pink">
           {upcomingCourses.length === 0 ? (
             <div className="p-6 text-center text-xs text-[var(--mc-muted)]">
-              Aucune date d&apos;examen ou de rendu enregistrée. Cliquez sur{" "}
-              <strong>Modifier (✎)</strong> sur une matière quand vous connaîtrez la date.
+              Aucune date d&apos;examen enregistrée. Utilisez le bouton{" "}
+              <strong>+ Examen</strong> sur une matière quand vous en avez une.
             </div>
           ) : (
             <div className="divide-y divide-[var(--mc-divider)]">
@@ -248,7 +262,7 @@ export function LearningModule() {
                       {c.code} · {c.name}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     {c.nextDeadline && (
                       <span className="text-xs font-bold px-2 py-0.5 rounded bg-[var(--mc-sidebar)]">
                         {formatDateFr(c.nextDeadline)}
@@ -256,11 +270,22 @@ export function LearningModule() {
                     )}
                     <button
                       type="button"
-                      onClick={() => openEditCourse(c)}
-                      aria-label={`Modifier ${c.name}`}
+                      onClick={() => openEditCourse(c, "exam")}
+                      aria-label={`Modifier l'examen de ${c.name}`}
                       className="p-1.5 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5 text-[var(--mc-muted)]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateCourse(c.id, { nextAssignment: "", nextDeadline: "" })
+                      }
+                      aria-label={`Supprimer l'examen de ${c.name}`}
+                      title="Supprimer cette date d'examen"
+                      className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-[#B5645F]" />
                     </button>
                   </div>
                 </div>
@@ -278,73 +303,119 @@ export function LearningModule() {
           </div>
         ) : (
           <div className="divide-y divide-[var(--mc-divider)]">
-            {state.courses.map((c) => (
-              <div
-                key={c.id}
-                className="p-3.5 flex flex-col md:flex-row md:items-center gap-3 hover:bg-[var(--mc-card-hover)]"
-              >
-                <div className="min-w-0 md:w-[260px]">
-                  <div className="font-bold text-sm truncate">
-                    {c.code} · {c.name}
+            {state.courses.map((c) => {
+              const hasAnyGrade = c.currentGrade != null || c.targetGrade != null;
+              const hasAnyExam = Boolean(c.nextAssignment?.trim() || c.nextDeadline?.trim());
+              return (
+                <div
+                  key={c.id}
+                  className="p-3.5 flex flex-col md:flex-row md:items-center gap-3 hover:bg-[var(--mc-card-hover)]"
+                >
+                  <div className="min-w-0 md:w-[240px]">
+                    <div className="font-bold text-sm truncate">
+                      {c.code} · {c.name}
+                    </div>
+                    <div className="text-[11px] text-[var(--mc-muted)]">
+                      {[
+                        c.instructor || null,
+                        c.workloadHoursPerWeek > 0 ? `${c.workloadHoursPerWeek}h/sem` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "Matière en cours"}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-[var(--mc-muted)]">
-                    {[
-                      c.instructor || null,
-                      c.workloadHoursPerWeek > 0 ? `${c.workloadHoursPerWeek}h/sem` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "Matière en cours"}
+
+                  <div className="flex-1 flex items-center gap-3">
+                    <ProgressBar value={c.progress} color={c.color} />
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={c.progress}
+                      onChange={(e) => updateCourse(c.id, { progress: Number(e.target.value) })}
+                      aria-label={`Progression ${c.name}`}
+                      className="w-24 accent-[var(--mc-accent)]"
+                    />
+                    <span className="text-xs font-bold w-9 text-right">{c.progress}%</span>
                   </div>
-                </div>
 
-                <div className="flex-1 flex items-center gap-3">
-                  <ProgressBar value={c.progress} color={c.color} />
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={c.progress}
-                    onChange={(e) => updateCourse(c.id, { progress: Number(e.target.value) })}
-                    aria-label={`Progression ${c.name}`}
-                    className="w-24 accent-[var(--mc-accent)]"
-                  />
-                  <span className="text-xs font-bold w-9 text-right">{c.progress}%</span>
-                </div>
-
-                <div className="flex items-center gap-2 justify-between md:justify-end">
-                  <div className="text-xs">
-                    Note :{" "}
-                    <strong>{c.currentGrade != null ? `${c.currentGrade}/20` : "—"}</strong>
-                    {c.targetGrade != null && (
-                      <span className="text-[var(--mc-muted)]"> (obj. {c.targetGrade})</span>
+                  <div className="flex flex-wrap items-center gap-2 justify-between md:justify-end">
+                    {hasAnyGrade ? (
+                      <span className="text-xs inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--mc-sidebar)]">
+                        <span>
+                          Note :{" "}
+                          <strong>{c.currentGrade != null ? `${c.currentGrade}/20` : "—"}</strong>
+                          {c.targetGrade != null && (
+                            <span className="text-[var(--mc-muted)]"> (obj. {c.targetGrade})</span>
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openEditCourse(c, "grade")}
+                          aria-label={`Modifier la note de ${c.name}`}
+                          className="hover:opacity-75 cursor-pointer"
+                        >
+                          <Edit3 className="w-3 h-3 text-[var(--mc-muted)]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateCourse(c.id, { currentGrade: null, targetGrade: null })
+                          }
+                          aria-label={`Supprimer la note de ${c.name}`}
+                          title="Supprimer la note"
+                          className="hover:opacity-75 cursor-pointer"
+                        >
+                          <X className="w-3 h-3 text-[#B5645F]" />
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openEditCourse(c, "grade")}
+                        className="mc-btn mc-btn-secondary py-1 px-2 text-[11px] min-h-[28px]"
+                      >
+                        <GraduationCap className="w-3.5 h-3.5" /> + Note
+                      </button>
                     )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditCourse(c)}
-                      aria-label={`Modifier ${c.name}`}
-                      className="p-1.5 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
-                    >
-                      <Edit3 className="w-4 h-4 text-[var(--mc-muted)]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteCourse(c.id)}
-                      aria-label={`Supprimer ${c.name}`}
-                      className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4 text-[#B5645F]" />
-                    </button>
+
+                    {!hasAnyExam && (
+                      <button
+                        type="button"
+                        onClick={() => openEditCourse(c, "exam")}
+                        className="mc-btn mc-btn-secondary py-1 px-2 text-[11px] min-h-[28px]"
+                      >
+                        <CalendarPlus className="w-3.5 h-3.5" /> + Examen
+                      </button>
+                    )}
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditCourse(c)}
+                        aria-label={`Modifier ${c.name}`}
+                        className="p-1.5 rounded hover:bg-[var(--mc-sidebar)] cursor-pointer"
+                      >
+                        <Edit3 className="w-4 h-4 text-[var(--mc-muted)]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteCourse(c.id)}
+                        aria-label={`Supprimer ${c.name}`}
+                        className="p-1.5 rounded hover:bg-[#F0A59B]/40 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4 text-[#B5645F]" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </PlannerBox>
 
-      {/* Add / Edit Course Modal (all grade & exam fields optional!) */}
+      {/* Add / Edit Course Modal with toggleable Grade & Exam sections */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -381,7 +452,7 @@ export function LearningModule() {
                 value={instructor}
                 onChange={(e) => setInstructor(e.target.value)}
                 className="mc-input w-full"
-                placeholder="Ex : Pr. Diallo ou Auto-formation"
+                placeholder="Ex : Pr. Diallo"
               />
             </div>
             <div>
@@ -398,57 +469,109 @@ export function LearningModule() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold mb-1">Note actuelle /20 (optionnel)</label>
-              <input
-                type="number"
-                step="0.25"
-                min={0}
-                max={20}
-                value={currentGrade}
-                onChange={(e) => setCurrentGrade(e.target.value)}
-                className="mc-input w-full"
-                placeholder="Laisser vide si pas encore noté"
-              />
+          {/* Toggleable Grade section */}
+          {!hasGrade ? (
+            <button
+              type="button"
+              onClick={() => setHasGrade(true)}
+              className="mc-btn mc-btn-secondary w-full justify-start text-xs"
+            >
+              <Plus className="w-4 h-4" /> Ajouter une note / objectif (optionnel)
+            </button>
+          ) : (
+            <div className="p-3 rounded-lg bg-[var(--mc-bg)] border border-[var(--mc-border)] flex flex-col gap-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold">Note &amp; Objectif</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasGrade(false);
+                    setCurrentGrade("");
+                    setTargetGrade("");
+                  }}
+                  className="text-xs font-bold text-[#B5645F] inline-flex items-center gap-1 hover:underline cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Supprimer la note
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold mb-1">Note actuelle /20</label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min={0}
+                    max={20}
+                    value={currentGrade}
+                    onChange={(e) => setCurrentGrade(e.target.value)}
+                    className="mc-input w-full"
+                    placeholder="Ex : 15.5"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">Note objectif /20</label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min={0}
+                    max={20}
+                    value={targetGrade}
+                    onChange={(e) => setTargetGrade(e.target.value)}
+                    className="mc-input w-full"
+                    placeholder="Ex : 17"
+                  />
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Note objectif /20 (optionnel)</label>
-              <input
-                type="number"
-                step="0.25"
-                min={0}
-                max={20}
-                value={targetGrade}
-                onChange={(e) => setTargetGrade(e.target.value)}
-                className="mc-input w-full"
-                placeholder="Ex : 16"
-              />
-            </div>
-          </div>
+          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold mb-1">
-                Prochain examen / rendu (optionnel)
-              </label>
-              <input
-                value={nextAssignment}
-                onChange={(e) => setNextAssignment(e.target.value)}
-                className="mc-input w-full"
-                placeholder="Laisser vide si non prévu"
-              />
+          {/* Toggleable Exam / Deadline section */}
+          {!hasExam ? (
+            <button
+              type="button"
+              onClick={() => setHasExam(true)}
+              className="mc-btn mc-btn-secondary w-full justify-start text-xs"
+            >
+              <Plus className="w-4 h-4" /> Ajouter une date d&apos;examen / rendu (optionnel)
+            </button>
+          ) : (
+            <div className="p-3 rounded-lg bg-[var(--mc-bg)] border border-[var(--mc-border)] flex flex-col gap-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold">Examen / Rendu à venir</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasExam(false);
+                    setNextAssignment("");
+                    setNextDeadline("");
+                  }}
+                  className="text-xs font-bold text-[#B5645F] inline-flex items-center gap-1 hover:underline cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Supprimer l&apos;examen
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold mb-1">Intitulé</label>
+                  <input
+                    value={nextAssignment}
+                    onChange={(e) => setNextAssignment(e.target.value)}
+                    className="mc-input w-full"
+                    placeholder="Ex : Partiel final"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">Date</label>
+                  <input
+                    type="date"
+                    value={nextDeadline}
+                    onChange={(e) => setNextDeadline(e.target.value)}
+                    className="mc-input w-full"
+                  />
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Date d&apos;examen (optionnel)</label>
-              <input
-                type="date"
-                value={nextDeadline}
-                onChange={(e) => setNextDeadline(e.target.value)}
-                className="mc-input w-full"
-              />
-            </div>
-          </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <button
